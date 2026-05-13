@@ -1,0 +1,42 @@
+<%- include('partials/head') %>
+
+<div class="auth-wrapper">
+  <div class="auth-bg"></div>
+  <div class="auth-card" style="max-width:480px">
+    <div class="auth-logo" style="background:linear-gradient(135deg,#7c3aed,#a855f7)">
+      <i class="fas fa-user-gear"></i>
+    </div>
+    <h1 class="auth-title">Initial Setup</h1>
+    <p class="auth-subtitle">Create your administrator account to get started</p>
+
+    <div class="alert alert-info d-flex gap-2 py-2 mb-3">
+      <i class="fas fa-info-circle mt-1"></i>
+      <div>This page is only accessible once. After creating an admin, it will redirect to login.</div>
+    </div>
+
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger py-2"><i class="fas fa-circle-exclamation me-2"></i><%= error[0] %></div>
+    <% } %>
+
+    <form action="/auth/setup" method="POST">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Full Name / ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+        <input type="text" name="full_name" class="form-control" placeholder="e.g. John Smith" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+        <input type="email" name="email" class="form-control" placeholder="admin@example.com" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+        <input type="password" name="password" class="form-control" minlength="8" placeholder="Minimum 8 characters" required>
+        <div class="form-text">At least 8 characters</div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 btn-lg fw-semibold">
+        <i class="fas fa-check me-2"></i>Create Admin Account
+      </button>
+    </form>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

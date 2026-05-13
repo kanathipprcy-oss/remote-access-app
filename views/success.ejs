@@ -1,0 +1,76 @@
+<%- include('partials/head') %>
+
+<div class="form-page">
+  <nav class="form-topnav">
+    <div class="container-lg d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fas fa-shield-halved text-primary"></i>
+        <span class="fw-bold text-dark"><%= appName %></span>
+      </div>
+      <a href="/auth/login" class="btn btn-outline-primary btn-sm">
+        <i class="fas fa-user-lock me-1"></i>Admin Login
+      </a>
+    </div>
+  </nav>
+
+  <div class="container-lg py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-6">
+        <div class="success-card text-center">
+          <div class="success-icon">
+            <i class="fas fa-circle-check"></i>
+          </div>
+          <h1 class="success-title">ส่งคำขอสำเร็จ!</h1>
+          <p class="success-subtitle">Your request has been submitted successfully</p>
+
+          <div class="success-ref-box">
+            <div class="ref-label">หมายเลขอ้างอิง / Reference Number</div>
+            <div class="ref-value">#<%= submission.id.toString().padStart(6, '0') %></div>
+          </div>
+
+          <div class="success-steps">
+            <div class="step-item">
+              <div class="step-icon done"><i class="fas fa-check"></i></div>
+              <div>
+                <div class="step-title">ส่งคำขอแล้ว / Submitted</div>
+                <div class="step-desc">ระบบได้รับข้อมูลของคุณแล้ว</div>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-icon pending"><i class="fas fa-hourglass-half"></i></div>
+              <div>
+                <div class="step-title">รอการพิจารณา / Under Review</div>
+                <div class="step-desc">ผู้ดูแลระบบจะพิจารณาคำขอของคุณ</div>
+              </div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-icon pending"><i class="fas fa-file-pdf"></i></div>
+              <div>
+                <div class="step-title">รับเอกสาร / Get Document</div>
+                <div class="step-desc">หลังอนุมัติ ระบบจะออกเอกสาร PDF</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert alert-info text-start mt-4">
+            <i class="fas fa-envelope me-2"></i>
+            <% if (submission.submitter_email) { %>
+              คุณจะได้รับการแจ้งเตือนทางอีเมล <strong><%= submission.submitter_email %></strong>
+              เมื่อคำขอของคุณได้รับการพิจารณา
+            <% } else { %>
+              กรุณาติดต่อผู้ดูแลระบบเพื่อติดตามสถานะคำขอของคุณ
+            <% } %>
+          </div>
+
+          <a href="/" class="btn btn-outline-primary mt-2">
+            <i class="fas fa-plus me-2"></i>ยื่นคำขอใหม่ / New Request
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

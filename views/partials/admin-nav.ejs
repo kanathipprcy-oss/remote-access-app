@@ -1,0 +1,54 @@
+<nav class="admin-sidebar" id="adminSidebar">
+  <div class="sidebar-header">
+    <i class="fas fa-shield-halved sidebar-icon"></i>
+    <div>
+      <div class="sidebar-brand"><%= appName %></div>
+      <div class="sidebar-subtitle">Admin Panel</div>
+    </div>
+  </div>
+
+  <ul class="sidebar-nav">
+    <li class="nav-section-label">MENU</li>
+    <li>
+      <a href="/admin" class="sidebar-link <%= title === 'Dashboard' ? 'active' : '' %>">
+        <i class="fas fa-chart-pie"></i><span>Dashboard</span>
+      </a>
+    </li>
+    <li>
+      <a href="/admin/submissions" class="sidebar-link <%= title === 'Submissions' ? 'active' : '' %>">
+        <i class="fas fa-inbox"></i><span>Submissions</span>
+        <% const pending = locals.stats ? stats.pending : 0; %>
+      </a>
+    </li>
+    <li>
+      <a href="/admin/builder" class="sidebar-link <%= title === 'Form Builder' ? 'active' : '' %>">
+        <i class="fas fa-wand-magic-sparkles"></i><span>Form Builder</span>
+      </a>
+    </li>
+    <li>
+      <a href="/admin/settings" class="sidebar-link <%= title === 'Settings' ? 'active' : '' %>">
+        <i class="fas fa-gear"></i><span>Settings</span>
+      </a>
+    </li>
+
+    <li class="nav-section-label" style="margin-top:16px">LINKS</li>
+    <li>
+      <a href="/" target="_blank" class="sidebar-link">
+        <i class="fas fa-arrow-up-right-from-square"></i><span>View Public Form</span>
+      </a>
+    </li>
+    <li>
+      <a href="/auth/logout" class="sidebar-link logout-link">
+        <i class="fas fa-right-from-bracket"></i><span>Logout</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="sidebar-user">
+    <div class="sidebar-user-avatar"><%= user ? user.full_name.charAt(0).toUpperCase() : 'A' %></div>
+    <div class="sidebar-user-info">
+      <div class="sidebar-user-name"><%= user ? user.full_name : '' %></div>
+      <div class="sidebar-user-email"><%= user ? user.email : '' %></div>
+    </div>
+  </div>
+</nav>

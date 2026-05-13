@@ -1,0 +1,179 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <a href="/admin/submissions" class="text-muted small text-decoration-none">
+          <i class="fas fa-arrow-left me-1"></i>Back to Submissions
+        </a>
+        <h1 class="admin-page-title mt-1">Request #<%= submission.id %></h1>
+        <p class="admin-page-subtitle">
+          Submitted <%= new Date(submission.submitted_at).toLocaleString('th-TH', {timeZone:'Asia/Bangkok'}) %>
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <% if (submission.status === 'approved' && submission.document_code) { %>
+          <a href="/admin/submissions/<%= submission.id %>/pdf" class="btn btn-success">
+            <i class="fas fa-file-pdf me-1"></i>Download PDF
+          </a>
+          <form action="/admin/submissions/<%= submission.id %>/regenerate-pdf" method="POST" class="d-inline">
+            <button type="submit" class="btn btn-outline-secondary btn-sm" title="Regenerate PDF">
+              <i class="fas fa-rotate"></i>
+            </button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    <% if (success && success.length) { %>
+      <div class="alert alert-success d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-check"></i><%= success[0] %>
+      </div>
+    <% } %>
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-exclamation"></i><%= error[0] %>
+      </div>
+    <% } %>
+
+    <div class="row g-4">
+      <!-- Left: submitted data -->
+      <div class="col-lg-8">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">Submitted Information</h2>
+            <p class="admin-card-subtitle">Data provided by the applicant</p>
+          </div>
+          <div class="detail-fields">
+            <% Object.values(submission.data).forEach(field => { %>
+            <div class="detail-field-row">
+              <div class="detail-field-label">
+                <span class="label-th"><%= field.label_th || field.label %></span>
+                <span class="label-en-small"><%= field.label %></span>
+              </div>
+              <div class="detail-field-value">
+                <% if (field.type === 'email' && field.value) { %>
+                  <a href="mailto:<%= field.value %>"><%= field.value %></a>
+                <% } else if (field.type === 'tel' && field.value) { %>
+                  <a href="tel:<%= field.value %>"><%= field.value %></a>
+                <% } else { %>
+                  <%= field.value || '—' %>
+                <% } %>
+              </div>
+            </div>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: status & actions -->
+      <div class="col-lg-4">
+        <!-- Status card -->
+        <div class="admin-card mb-4">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">Status</h2>
+          </div>
+          <div class="p-4 text-center">
+            <% if (submission.status === 'pending') { %>
+              <div class="big-status-icon pending-icon">
+                <i class="fas fa-hourglass-half"></i>
+              </div>
+              <div class="fw-bold fs-5 mt-2">Pending Review</div>
+              <p class="text-muted small">รอการพิจารณา</p>
+            <% } else if (submission.status === 'approved') { %>
+              <div class="big-status-icon approved-icon">
+                <i class="fas fa-circle-check"></i>
+              </div>
+              <div class="fw-bold fs-5 mt-2 text-success">Approved</div>
+              <p class="text-muted small">อนุมัติแล้ว</p>
+              <% if (submission.document_code) { %>
+                <div class="doc-code-display mt-3">
+                  <div class="doc-code-label-sm">Document Code</div>
+                  <div class="doc-code-value-lg"><%= submission.document_code %></div>
+                </div>
+              <% } %>
+            <% } else { %>
+              <div class="big-status-icon rejected-icon">
+                <i class="fas fa-circle-xmark"></i>
+              </div>
+              <div class="fw-bold fs-5 mt-2 text-danger">Rejected</div>
+              <p class="text-muted small">ปฏิเสธคำขอ</p>
+            <% } %>
+
+            <% if (submission.admin_note) { %>
+              <div class="note-block mt-3">
+                <div class="note-block-label">Admin Note</div>
+                <div><%= submission.admin_note %></div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Action card (only for pending) -->
+        <% if (submission.status === 'pending') { %>
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">Take Action</h2>
+          </div>
+          <div class="p-4">
+            <!-- Approve -->
+            <form action="/admin/submissions/<%= submission.id %>/approve" method="POST" class="mb-3"
+                  onsubmit="return confirm('Approve this request and generate PDF?')">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Note (optional)</label>
+                <textarea name="note" class="form-control" rows="2" placeholder="Approval notes..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-success w-100 fw-bold">
+                <i class="fas fa-check me-2"></i>Approve & Generate PDF
+              </button>
+            </form>
+
+            <hr>
+
+            <!-- Reject -->
+            <form action="/admin/submissions/<%= submission.id %>/reject" method="POST"
+                  onsubmit="return confirm('Reject this request?')">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Reason for rejection</label>
+                <textarea name="note" class="form-control" rows="2" placeholder="Reason..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-danger w-100 fw-bold">
+                <i class="fas fa-xmark me-2"></i>Reject Request
+              </button>
+            </form>
+          </div>
+        </div>
+        <% } %>
+
+        <!-- Timeline -->
+        <div class="admin-card mt-4">
+          <div class="admin-card-header"><h2 class="admin-card-title">Timeline</h2></div>
+          <div class="timeline p-4">
+            <div class="timeline-item done">
+              <div class="tl-dot"></div>
+              <div>
+                <div class="tl-title">Submitted</div>
+                <div class="tl-date"><%= new Date(submission.submitted_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}) %></div>
+              </div>
+            </div>
+            <% if (submission.reviewed_at) { %>
+            <div class="timeline-item <%= submission.status === 'approved' ? 'approved' : 'rejected' %>">
+              <div class="tl-dot"></div>
+              <div>
+                <div class="tl-title"><%= submission.status === 'approved' ? 'Approved' : 'Rejected' %></div>
+                <div class="tl-date"><%= new Date(submission.reviewed_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}) %></div>
+              </div>
+            </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/footer') %>

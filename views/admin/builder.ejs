@@ -1,0 +1,199 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-page-title">Form Builder</h1>
+        <p class="admin-page-subtitle">Customize the fields shown to applicants</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button onclick="previewForm()" class="btn btn-outline-primary btn-sm">
+          <i class="fas fa-eye me-1"></i>Preview
+        </button>
+        <button onclick="document.getElementById('builderForm').submit()" class="btn btn-primary btn-sm">
+          <i class="fas fa-save me-1"></i>Save Changes
+        </button>
+      </div>
+    </div>
+
+    <% if (success && success.length) { %>
+      <div class="alert alert-success d-flex gap-2">
+        <i class="fas fa-circle-check"></i><%= success[0] %>
+      </div>
+    <% } %>
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger d-flex gap-2">
+        <i class="fas fa-circle-exclamation"></i><%= error[0] %>
+      </div>
+    <% } %>
+
+    <form id="builderForm" action="/admin/builder" method="POST">
+      <input type="hidden" name="fields" id="fieldsJson">
+
+      <div class="row g-4">
+
+        <!-- Form Info -->
+        <div class="col-12">
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Form Information</h2>
+              <p class="admin-card-subtitle">Title and description shown to applicants</p>
+            </div>
+            <div class="p-4 row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Title (Thai) <span class="text-danger">*</span></label>
+                <input type="text" name="form_title_th" class="form-control" value="<%= config.form_title_th %>" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Title (English)</label>
+                <input type="text" name="form_title" class="form-control" value="<%= config.form_title %>">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Description (Thai)</label>
+                <textarea name="form_description_th" class="form-control" rows="2"><%= config.form_description_th %></textarea>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Description (English)</label>
+                <textarea name="form_description" class="form-control" rows="2"><%= config.form_description %></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Field List -->
+        <div class="col-lg-8">
+          <div class="admin-card">
+            <div class="admin-card-header d-flex justify-content-between align-items-center">
+              <div>
+                <h2 class="admin-card-title">Form Fields</h2>
+                <p class="admin-card-subtitle">Drag to reorder • Click to edit • <i class="fas fa-grip-vertical text-muted"></i> drag handle</p>
+              </div>
+              <button type="button" onclick="addField()" class="btn btn-primary btn-sm">
+                <i class="fas fa-plus me-1"></i>Add Field
+              </button>
+            </div>
+            <div class="p-3">
+              <div id="fieldsList" class="fields-sortable">
+                <!-- Filled by JS -->
+              </div>
+              <div id="emptyState" class="empty-fields-state" style="display:none">
+                <i class="fas fa-list-ul fa-2x mb-2 opacity-25"></i>
+                <p>No fields yet. Click "Add Field" to start.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Field Panel -->
+        <div class="col-lg-4">
+          <div class="admin-card sticky-top" style="top:80px">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Field Types</h2>
+              <p class="admin-card-subtitle">Click a type to add it</p>
+            </div>
+            <div class="p-3">
+              <div class="field-type-grid">
+                <button type="button" onclick="addField('text')"      class="field-type-btn"><i class="fas fa-font"></i><span>Text</span></button>
+                <button type="button" onclick="addField('email')"     class="field-type-btn"><i class="fas fa-envelope"></i><span>Email</span></button>
+                <button type="button" onclick="addField('tel')"       class="field-type-btn"><i class="fas fa-phone"></i><span>Phone</span></button>
+                <button type="button" onclick="addField('number')"    class="field-type-btn"><i class="fas fa-hashtag"></i><span>Number</span></button>
+                <button type="button" onclick="addField('date')"      class="field-type-btn"><i class="fas fa-calendar"></i><span>Date</span></button>
+                <button type="button" onclick="addField('textarea')"  class="field-type-btn"><i class="fas fa-align-left"></i><span>Textarea</span></button>
+                <button type="button" onclick="addField('select')"    class="field-type-btn"><i class="fas fa-chevron-down"></i><span>Dropdown</span></button>
+                <button type="button" onclick="addField('url')"       class="field-type-btn"><i class="fas fa-link"></i><span>URL</span></button>
+              </div>
+
+              <hr class="my-3">
+
+              <div class="tip-box">
+                <i class="fas fa-lightbulb text-warning me-1"></i>
+                <strong>Tips:</strong>
+                <ul class="mb-0 ps-3 mt-1 small text-muted">
+                  <li>Set both Thai and English labels</li>
+                  <li>Required fields are marked with ★</li>
+                  <li>Drag to reorder fields</li>
+                  <li>First email field = notification recipient</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </form>
+
+    <!-- Edit Field Modal -->
+    <div class="modal fade" id="editFieldModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Field</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editFieldId">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Label (Thai) <span class="text-danger">*</span></label>
+                <input type="text" id="editLabelTh" class="form-control" placeholder="ชื่อ-นามสกุล">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Label (English)</label>
+                <input type="text" id="editLabel" class="form-control" placeholder="Full Name">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Field Type</label>
+                <select id="editType" class="form-select" onchange="handleTypeChange()">
+                  <option value="text">Text</option>
+                  <option value="email">Email</option>
+                  <option value="tel">Phone</option>
+                  <option value="number">Number</option>
+                  <option value="date">Date</option>
+                  <option value="textarea">Textarea</option>
+                  <option value="select">Dropdown</option>
+                  <option value="url">URL</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Placeholder</label>
+                <input type="text" id="editPlaceholder" class="form-control" placeholder="Optional hint text">
+              </div>
+              <div class="col-12" id="optionsRow" style="display:none">
+                <label class="form-label fw-semibold">Options (one per line)</label>
+                <textarea id="editOptions" class="form-control" rows="4" placeholder="Option 1&#10;Option 2&#10;Option 3"></textarea>
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="editRequired" role="switch">
+                  <label class="form-check-label fw-semibold" for="editRequired">
+                    Required field <span class="text-danger">*</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-danger me-auto" onclick="deleteCurrentField()">
+              <i class="fas fa-trash me-1"></i>Delete Field
+            </button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="saveField()">
+              <i class="fas fa-save me-1"></i>Save Field
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/js/builder.js"></script>
+<script>
+  initBuilder(<%- fields %>);
+</script>
+
+<%- include('../partials/footer') %>

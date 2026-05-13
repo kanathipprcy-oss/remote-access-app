@@ -1,0 +1,111 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-page-title">Submissions</h1>
+        <p class="admin-page-subtitle">All remote access requests</p>
+      </div>
+    </div>
+
+    <% if (success && success.length) { %>
+      <div class="alert alert-success alert-dismissible fade show d-flex gap-2">
+        <i class="fas fa-circle-check"></i><%= success[0] %>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <!-- Status filter tabs -->
+    <div class="filter-tabs mb-4">
+      <a href="/admin/submissions" class="filter-tab <%= currentStatus === 'all' ? 'active' : '' %>">
+        All
+      </a>
+      <a href="/admin/submissions?status=pending" class="filter-tab pending <%= currentStatus === 'pending' ? 'active' : '' %>">
+        <i class="fas fa-hourglass-half me-1"></i>Pending
+      </a>
+      <a href="/admin/submissions?status=approved" class="filter-tab approved <%= currentStatus === 'approved' ? 'active' : '' %>">
+        <i class="fas fa-circle-check me-1"></i>Approved
+      </a>
+      <a href="/admin/submissions?status=rejected" class="filter-tab rejected <%= currentStatus === 'rejected' ? 'active' : '' %>">
+        <i class="fas fa-circle-xmark me-1"></i>Rejected
+      </a>
+    </div>
+
+    <div class="admin-card">
+      <div class="table-responsive">
+        <table class="table admin-table mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Applicant</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Document Code</th>
+              <th>Submitted</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (submissions.length === 0) { %>
+              <tr>
+                <td colspan="7" class="text-center text-muted py-5">
+                  <i class="fas fa-inbox fa-3x d-block mb-3 opacity-25"></i>
+                  No submissions found
+                </td>
+              </tr>
+            <% } %>
+            <% submissions.forEach(sub => { %>
+            <tr class="submission-row">
+              <td class="text-muted small fw-semibold">#<%= sub.id %></td>
+              <td class="fw-semibold"><%= sub.submitter_name || '—' %></td>
+              <td class="text-muted small"><%= sub.submitter_email || '—' %></td>
+              <td>
+                <% if (sub.status === 'pending') { %>
+                  <span class="status-badge status-pending">
+                    <i class="fas fa-hourglass-half me-1"></i>Pending
+                  </span>
+                <% } else if (sub.status === 'approved') { %>
+                  <span class="status-badge status-approved">
+                    <i class="fas fa-check me-1"></i>Approved
+                  </span>
+                <% } else { %>
+                  <span class="status-badge status-rejected">
+                    <i class="fas fa-xmark me-1"></i>Rejected
+                  </span>
+                <% } %>
+              </td>
+              <td>
+                <% if (sub.document_code) { %>
+                  <span class="doc-code-chip"><%= sub.document_code %></span>
+                <% } else { %>
+                  <span class="text-muted small">—</span>
+                <% } %>
+              </td>
+              <td class="text-muted small">
+                <%= new Date(sub.submitted_at).toLocaleDateString('th-TH', {day:'2-digit',month:'short',year:'numeric'}) %>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="/admin/submissions/<%= sub.id %>" class="btn btn-xs btn-outline-primary" title="View">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <% if (sub.status === 'approved' && sub.document_code) { %>
+                    <a href="/admin/submissions/<%= sub.id %>/pdf" class="btn btn-xs btn-outline-success" title="Download PDF">
+                      <i class="fas fa-file-pdf"></i>
+                    </a>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/footer') %>

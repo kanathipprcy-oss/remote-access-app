@@ -1,0 +1,160 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-page-title">Dashboard</h1>
+        <p class="admin-page-subtitle">Overview of remote access requests</p>
+      </div>
+      <a href="/" target="_blank" class="btn btn-outline-primary btn-sm">
+        <i class="fas fa-arrow-up-right-from-square me-1"></i>View Public Form
+      </a>
+    </div>
+
+    <!-- Flash messages -->
+    <% if (success && success.length) { %>
+      <div class="alert alert-success alert-dismissible fade show d-flex gap-2">
+        <i class="fas fa-circle-check"></i><div><%= success[0] %></div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger alert-dismissible fade show d-flex gap-2">
+        <i class="fas fa-circle-exclamation"></i><div><%= error[0] %></div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <!-- Stats cards -->
+    <div class="stats-grid">
+      <div class="stat-card stat-total">
+        <div class="stat-icon"><i class="fas fa-file-lines"></i></div>
+        <div class="stat-body">
+          <div class="stat-value"><%= stats.total %></div>
+          <div class="stat-label">Total Requests</div>
+        </div>
+      </div>
+      <a href="/admin/submissions?status=pending" class="stat-card stat-pending text-decoration-none">
+        <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+        <div class="stat-body">
+          <div class="stat-value"><%= stats.pending %></div>
+          <div class="stat-label">Pending Review</div>
+          <% if (stats.pending > 0) { %>
+            <div class="stat-badge">Needs action</div>
+          <% } %>
+        </div>
+      </a>
+      <a href="/admin/submissions?status=approved" class="stat-card stat-approved text-decoration-none">
+        <div class="stat-icon"><i class="fas fa-circle-check"></i></div>
+        <div class="stat-body">
+          <div class="stat-value"><%= stats.approved %></div>
+          <div class="stat-label">Approved</div>
+        </div>
+      </a>
+      <a href="/admin/submissions?status=rejected" class="stat-card stat-rejected text-decoration-none">
+        <div class="stat-icon"><i class="fas fa-circle-xmark"></i></div>
+        <div class="stat-body">
+          <div class="stat-value"><%= stats.rejected %></div>
+          <div class="stat-label">Rejected</div>
+        </div>
+      </a>
+    </div>
+
+    <!-- Recent submissions -->
+    <div class="admin-card mt-4">
+      <div class="admin-card-header d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="admin-card-title">Recent Submissions</h2>
+          <p class="admin-card-subtitle">Latest 10 requests</p>
+        </div>
+        <a href="/admin/submissions" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table admin-table mb-0">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Document Code</th>
+              <th>Submitted</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (recent.length === 0) { %>
+              <tr><td colspan="7" class="text-center text-muted py-4">
+                <i class="fas fa-inbox fa-2x d-block mb-2 opacity-25"></i>No submissions yet
+              </td></tr>
+            <% } %>
+            <% recent.forEach(sub => { %>
+              <tr>
+                <td class="text-muted small">#<%= sub.id %></td>
+                <td class="fw-semibold"><%= sub.submitter_name || '—' %></td>
+                <td class="text-muted small"><%= sub.submitter_email || '—' %></td>
+                <td>
+                  <% if (sub.status === 'pending') { %>
+                    <span class="badge bg-warning text-dark">Pending</span>
+                  <% } else if (sub.status === 'approved') { %>
+                    <span class="badge bg-success">Approved</span>
+                  <% } else { %>
+                    <span class="badge bg-danger">Rejected</span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (sub.document_code) { %>
+                    <span class="doc-code-chip"><%= sub.document_code %></span>
+                  <% } else { %>
+                    <span class="text-muted small">—</span>
+                  <% } %>
+                </td>
+                <td class="text-muted small"><%= new Date(sub.submitted_at).toLocaleDateString('th-TH') %></td>
+                <td>
+                  <a href="/admin/submissions/<%= sub.id %>" class="btn btn-xs btn-outline-secondary">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="row mt-4 g-3">
+      <div class="col-md-4">
+        <div class="quick-action-card">
+          <i class="fas fa-wand-magic-sparkles"></i>
+          <h3>Form Builder</h3>
+          <p>Customize the fields shown to applicants</p>
+          <a href="/admin/builder" class="btn btn-primary btn-sm">Open Builder</a>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="quick-action-card">
+          <i class="fas fa-inbox"></i>
+          <h3>Pending Submissions</h3>
+          <p><%= stats.pending %> request<%= stats.pending !== 1 ? 's' : '' %> waiting for review</p>
+          <a href="/admin/submissions?status=pending" class="btn btn-warning btn-sm">Review Now</a>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="quick-action-card">
+          <i class="fas fa-gear"></i>
+          <h3>Settings</h3>
+          <p>Configure organization name and email notifications</p>
+          <a href="/admin/settings" class="btn btn-outline-secondary btn-sm">Open Settings</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+
+<%- include('../partials/footer') %>

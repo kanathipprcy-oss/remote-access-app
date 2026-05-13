@@ -1,0 +1,141 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-page-title">Settings</h1>
+        <p class="admin-page-subtitle">Configure your organization and notification settings</p>
+      </div>
+    </div>
+
+    <% if (success && success.length) { %>
+      <div class="alert alert-success d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-check"></i><%= success[0] %>
+      </div>
+    <% } %>
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-exclamation"></i><%= error[0] %>
+      </div>
+    <% } %>
+
+    <form action="/admin/settings" method="POST">
+      <div class="row g-4">
+
+        <div class="col-lg-8">
+          <!-- Organization -->
+          <div class="admin-card mb-4">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Organization</h2>
+              <p class="admin-card-subtitle">Shown in the form header and PDF documents</p>
+            </div>
+            <div class="p-4">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Organization Name <span class="text-danger">*</span></label>
+                <input type="text" name="org_name" class="form-control form-control-lg"
+                       value="<%= config.org_name %>" placeholder="e.g. ABC Company" required>
+                <div class="form-text">This name appears in the PDF header and email notifications</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Email notifications -->
+          <div class="admin-card mb-4">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Email Notifications</h2>
+              <p class="admin-card-subtitle">Where to receive new submission alerts</p>
+            </div>
+            <div class="p-4">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Admin Notification Email</label>
+                <input type="email" name="notification_email" class="form-control"
+                       value="<%= config.notification_email %>" placeholder="admin@example.com">
+                <div class="form-text">
+                  Receives an email when a new request is submitted.
+                  Leave blank to disable notifications.
+                </div>
+              </div>
+              <div class="alert alert-info d-flex gap-2 mb-0">
+                <i class="fas fa-circle-info mt-1 flex-shrink-0"></i>
+                <div>
+                  To enable email sending, configure SMTP settings in your <code>.env</code> file.
+                  See <code>.env.example</code> for available options.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form status -->
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Form Status</h2>
+              <p class="admin-card-subtitle">Control whether the public form is accessible</p>
+            </div>
+            <div class="p-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
+                       role="switch" <%= config.is_active ? 'checked' : '' %>>
+                <label class="form-check-label fw-semibold" for="is_active">
+                  Form is <strong><%= config.is_active ? 'Active' : 'Inactive' %></strong>
+                </label>
+              </div>
+              <div class="form-text mt-2">
+                When inactive, visitors will see a "Form not available" page instead of the form.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar info -->
+        <div class="col-lg-4">
+          <div class="admin-card mb-4">
+            <div class="admin-card-header"><h2 class="admin-card-title">Public Form URL</h2></div>
+            <div class="p-4">
+              <p class="text-muted small mb-2">Share this link with applicants:</p>
+              <div class="url-display" id="publicUrl">
+                <span id="urlText"><%= process ? (process.env.APP_URL || 'http://localhost:3000') : 'http://localhost:3000' %>/</span>
+                <button type="button" class="btn btn-xs btn-outline-secondary" onclick="copyUrl()">
+                  <i class="fas fa-copy"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header"><h2 class="admin-card-title">Document Code Format</h2></div>
+            <div class="p-4">
+              <div class="code-format-example">RAR-202605-00001</div>
+              <ul class="small text-muted mt-3 ps-3 mb-0">
+                <li><strong>RAR</strong> — Remote Access Request</li>
+                <li><strong>202605</strong> — Year + Month</li>
+                <li><strong>00001</strong> — Sequential number</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary btn-lg fw-bold px-5">
+            <i class="fas fa-save me-2"></i>Save Settings
+          </button>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+
+<script>
+function copyUrl() {
+  const text = document.getElementById('urlText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('#publicUrl button');
+    btn.innerHTML = '<i class="fas fa-check"></i>';
+    setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i>', 2000);
+  });
+}
+</script>
+
+<%- include('../partials/footer') %>

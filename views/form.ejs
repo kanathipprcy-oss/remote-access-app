@@ -1,0 +1,116 @@
+<%- include('partials/head') %>
+
+<div class="form-page">
+
+  <!-- Top nav -->
+  <nav class="form-topnav">
+    <div class="container-lg d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fas fa-shield-halved text-primary"></i>
+        <span class="fw-bold text-dark"><%= appName %></span>
+      </div>
+      <a href="/auth/login" class="btn btn-outline-primary btn-sm">
+        <i class="fas fa-user-lock me-1"></i>Admin Login
+      </a>
+    </div>
+  </nav>
+
+  <div class="container-lg py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-7 col-xl-6">
+
+        <!-- Form header card -->
+        <div class="form-header-card mb-4">
+          <div class="form-header-icon">
+            <i class="fas fa-file-shield"></i>
+          </div>
+          <div>
+            <h1 class="form-main-title"><%= config.form_title_th || config.form_title %></h1>
+            <p class="form-main-subtitle"><%= config.form_title %></p>
+            <% if (config.form_description_th || config.form_description) { %>
+              <p class="form-main-desc"><%= config.form_description_th || config.form_description %></p>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Flash messages -->
+        <% if (error && error.length) { %>
+          <div class="alert alert-danger d-flex gap-2 align-items-center">
+            <i class="fas fa-circle-exclamation fa-lg"></i>
+            <div><%= error[0] %></div>
+          </div>
+        <% } %>
+
+        <!-- Main form -->
+        <div class="form-card">
+          <form action="/submit" method="POST" novalidate id="mainForm">
+
+            <% fields.forEach((field, idx) => { %>
+            <div class="mb-4 form-field-group">
+              <label class="form-field-label" for="<%= field.id %>">
+                <span class="label-th"><%= field.label_th || field.label %></span>
+                <span class="label-en"><%= field.label %></span>
+                <% if (field.required) { %><span class="required-star">*</span><% } %>
+              </label>
+
+              <% if (field.type === 'textarea') { %>
+                <textarea
+                  id="<%= field.id %>"
+                  name="<%= field.id %>"
+                  class="form-control form-control-lg"
+                  rows="4"
+                  placeholder="<%= field.placeholder || '' %>"
+                  <%= field.required ? 'required' : '' %>
+                ></textarea>
+
+              <% } else if (field.type === 'select' && field.options) { %>
+                <select id="<%= field.id %>" name="<%= field.id %>" class="form-select form-select-lg" <%= field.required ? 'required' : '' %>>
+                  <option value="">— เลือก / Select —</option>
+                  <% (field.options || []).forEach(opt => { %>
+                    <option value="<%= opt %>"><%= opt %></option>
+                  <% }) %>
+                </select>
+
+              <% } else { %>
+                <input
+                  type="<%= field.type %>"
+                  id="<%= field.id %>"
+                  name="<%= field.id %>"
+                  class="form-control form-control-lg"
+                  placeholder="<%= field.placeholder || '' %>"
+                  <%= field.required ? 'required' : '' %>
+                >
+              <% } %>
+            </div>
+            <% }) %>
+
+            <div class="form-submit-area">
+              <div class="required-note">
+                <span class="required-star">*</span> ช่องที่มีเครื่องหมายดาวจำเป็นต้องกรอก / Required fields
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg fw-bold w-100" id="submitBtn">
+                <i class="fas fa-paper-plane me-2"></i>ส่งคำขอ / Submit Request
+              </button>
+            </div>
+
+          </form>
+        </div>
+
+        <p class="text-center text-muted small mt-3">
+          <i class="fas fa-lock me-1"></i>
+          ข้อมูลของคุณได้รับการเก็บรักษาอย่างปลอดภัย / Your information is kept secure
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('mainForm').addEventListener('submit', function(e) {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่ง...';
+});
+</script>
+
+<%- include('partials/footer') %>

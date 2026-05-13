@@ -123,6 +123,31 @@ async function initDB() {
     ? new SQL.Database(fs.readFileSync(dbFile))
     : new SQL.Database();
 
+  // Migration: remove UNIQUE constraint on document_code if present
+  const schemaResult = _db.exec("SELECT sql FROM sqlite_master WHERE type='table' AND name='submissions'");
+  if (schemaResult.length && schemaResult[0].values.length) {
+    const createSql = schemaResult[0].values[0][0] || '';
+    if (createSql.includes('UNIQUE') && createSql.includes('document_code')) {
+      _db.run('ALTER TABLE submissions RENAME TO _sub_backup');
+      _db.exec(`CREATE TABLE submissions (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        data            TEXT NOT NULL,
+        submitter_name  TEXT,
+        submitter_email TEXT,
+        status          TEXT DEFAULT 'pending',
+        admin_note      TEXT,
+        document_code   TEXT,
+        pdf_path        TEXT,
+        reviewed_by     INTEGER,
+        reviewed_at     TEXT,
+        submitted_at    TEXT DEFAULT (datetime('now'))
+      )`);
+      _db.run('INSERT INTO submissions SELECT * FROM _sub_backup');
+      _db.run('DROP TABLE _sub_backup');
+      save();
+    }
+  }
+
   _db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -154,18 +179,25 @@ async function initDB() {
       submitter_email TEXT,
       status          TEXT DEFAULT 'pending',
       admin_note      TEXT,
-      document_code   TEXT UNIQUE,
+      document_code   TEXT,
       pdf_path        TEXT,
       reviewed_by     INTEGER,
       reviewed_at     TEXT,
       submitted_at    TEXT DEFAULT (datetime('now'))
     );
-
-    CREATE TABLE IF NOT EXISTS seq_counter (
-      id  INTEGER PRIMARY KEY,
-      val INTEGER DEFAULT 0
-    );
   `);
+
+  // Migrations: add columns if missing
+  const fcInfo = _db.exec("PRAGMA table_info(form_config)");
+  const fcCols = (fcInfo[0]?.values || []).map(v => v[1]);
+  if (!fcCols.includes('pdf_footer')) {
+    _db.run('ALTER TABLE form_config ADD COLUMN pdf_footer TEXT');
+    save();
+  }
+  if (!fcCols.includes('doc_code')) {
+    _db.run("ALTER TABLE form_config ADD COLUMN doc_code TEXT DEFAULT 'SD-Fo-04-MI-BM-036'");
+    save();
+  }
 
   // Seed form_config row if absent
   const cfg = db.prepare('SELECT id FROM form_config WHERE id = 1').get();
@@ -173,29 +205,7 @@ async function initDB() {
     db.prepare('INSERT INTO form_config (id, fields) VALUES (1, ?)').run(defaultFields);
   }
 
-  // Seed sequence counter
-  const seq = db.prepare('SELECT id FROM seq_counter WHERE id = 1').get();
-  if (!seq) {
-    db.prepare('INSERT INTO seq_counter (id, val) VALUES (1, 0)').run();
-  }
-
   console.log('✓ Database initialized (sql.js)');
 }
 
-// ── Document code generator ───────────────────────────────────────────────────
-
-function nextDocumentCode() {
-  const now = new Date();
-  const yr  = now.getFullYear();
-  const mo  = String(now.getMonth() + 1).padStart(2, '0');
-
-  const txn = db.transaction(() => {
-    _db.run('UPDATE seq_counter SET val = val + 1 WHERE id = 1');
-    return _db.exec('SELECT val FROM seq_counter WHERE id = 1')[0].values[0][0];
-  });
-
-  const seq = txn();
-  return `RAR-${yr}${mo}-${String(seq).padStart(5, '0')}`;
-}
-
-module.exports = { db, initDB, nextDocumentCode };
+module.exports = { db, initDB };

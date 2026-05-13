@@ -412,6 +412,15 @@ body {
 
 /* Submission detail */
 .detail-fields { padding: 0 24px 24px; }
+.detail-section-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e3a5f;
+  padding: 10px 0 4px;
+  border-bottom: 2px solid #1e3a5f;
+  margin-bottom: 2px;
+  margin-top: 8px;
+}
 .detail-field-row {
   display: grid;
   grid-template-columns: 200px 1fr;

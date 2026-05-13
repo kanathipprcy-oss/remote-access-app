@@ -1,10 +1,43 @@
 <%- include('partials/head') %>
 
-<div class="form-page">
+<style>
+.ra-form { font-family: 'Sarabun', 'TH Sarabun New', Arial, sans-serif; }
+.ra-doc-header { background:#1e3a5f; color:#fff; padding:14px 20px; border-radius:8px 8px 0 0; display:flex; justify-content:space-between; align-items:flex-start; }
+.ra-doc-header .title { font-size:17px; font-weight:700; }
+.ra-doc-header .subtitle { font-size:11px; opacity:.8; margin-top:2px; }
+.ra-doc-header .doc-code { text-align:right; font-size:14px; font-weight:700; letter-spacing:.5px; }
+.ra-doc-header .doc-meta { font-size:10px; opacity:.75; }
+.ra-info-box { border:1px solid #ccc; padding:12px 16px; margin-bottom:16px; background:#fafafa; border-radius:4px; }
+.ra-info-row { display:flex; align-items:center; margin-bottom:6px; }
+.ra-info-label { font-weight:600; min-width:220px; font-size:13px; }
+.ra-info-input { flex:1; border:none; border-bottom:1px solid #888; background:transparent; padding:2px 6px; font-size:13px; outline:none; }
+.section-title { font-size:15px; font-weight:700; margin:18px 0 8px; border-left:4px solid #1e3a5f; padding-left:10px; color:#1e3a5f; }
+.yn-row { display:flex; align-items:center; padding:6px 0; border-bottom:1px solid #f0f0f0; flex-wrap:wrap; gap:6px; }
+.yn-num { min-width:32px; font-weight:600; color:#444; font-size:13px; }
+.yn-label { flex:1; min-width:200px; font-size:13px; }
+.yn-opts { display:flex; gap:14px; white-space:nowrap; }
+.yn-opts label { cursor:pointer; font-size:13px; display:flex; align-items:center; gap:4px; }
+.method-row { display:flex; gap:20px; flex-wrap:wrap; margin:6px 0 6px 32px; }
+.method-row label { cursor:pointer; font-size:13px; display:flex; align-items:center; gap:5px; }
+.other-input { border:none; border-bottom:1px solid #aaa; background:transparent; font-size:13px; width:160px; outline:none; margin-left:4px; }
+.ra-textarea { width:100%; border:1px solid #ccc; border-radius:4px; padding:8px; font-size:13px; font-family:inherit; resize:vertical; margin-top:4px; }
+.detail-input { flex:1; border:none; border-bottom:1px solid #aaa; background:transparent; font-size:13px; padding:2px 4px; outline:none; min-width:180px; }
+.detail-input.is-required { border-bottom-color:#dc3545; }
+.person-row { background:#f9f9f9; border:1px solid #e0e0e0; border-radius:6px; padding:12px; margin-bottom:10px; }
+.person-role { font-weight:700; color:#1e3a5f; margin-bottom:8px; font-size:13px; }
+.person-fields { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.person-field { flex:1; min-width:140px; }
+.person-field label { font-size:11px; color:#666; display:block; margin-bottom:2px; }
+.person-field input { width:100%; border:none; border-bottom:1px solid #aaa; background:transparent; font-size:13px; padding:2px 4px; outline:none; }
+/* Signature pad */
+.sig-pad-wrap { border:1px solid #aaa; border-radius:4px; overflow:hidden; background:#fff; margin-top:6px; }
+.sig-canvas { display:block; width:100%; height:90px; cursor:crosshair; touch-action:none; background:#fff; }
+.sig-pad-footer { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; background:#f5f5f5; border-top:1px solid #ddd; font-size:11px; color:#999; }
+</style>
 
-  <!-- Top nav -->
+<div class="form-page ra-form">
   <nav class="form-topnav">
-    <div class="container-lg d-flex justify-content-between align-items-center">
+    <div class="container-lg d-flex justify-content:between align-items-center">
       <div class="d-flex align-items-center gap-2">
         <i class="fas fa-shield-halved text-primary"></i>
         <span class="fw-bold text-dark"><%= appName %></span>
@@ -15,98 +48,480 @@
     </div>
   </nav>
 
-  <div class="container-lg py-5">
+  <div class="container-lg py-4">
     <div class="row justify-content-center">
-      <div class="col-lg-7 col-xl-6">
+      <div class="col-lg-9">
 
-        <!-- Form header card -->
-        <div class="form-header-card mb-4">
-          <div class="form-header-icon">
-            <i class="fas fa-file-shield"></i>
-          </div>
-          <div>
-            <h1 class="form-main-title"><%= config.form_title_th || config.form_title %></h1>
-            <p class="form-main-subtitle"><%= config.form_title %></p>
-            <% if (config.form_description_th || config.form_description) { %>
-              <p class="form-main-desc"><%= config.form_description_th || config.form_description %></p>
-            <% } %>
-          </div>
-        </div>
-
-        <!-- Flash messages -->
         <% if (error && error.length) { %>
-          <div class="alert alert-danger d-flex gap-2 align-items-center">
-            <i class="fas fa-circle-exclamation fa-lg"></i>
-            <div><%= error[0] %></div>
-          </div>
+          <div class="alert alert-danger mb-3"><i class="fas fa-circle-exclamation me-2"></i><%= error[0] %></div>
         <% } %>
 
-        <!-- Main form -->
-        <div class="form-card">
-          <form action="/submit" method="POST" novalidate id="mainForm">
-
-            <% fields.forEach((field, idx) => { %>
-            <div class="mb-4 form-field-group">
-              <label class="form-field-label" for="<%= field.id %>">
-                <span class="label-th"><%= field.label_th || field.label %></span>
-                <span class="label-en"><%= field.label %></span>
-                <% if (field.required) { %><span class="required-star">*</span><% } %>
-              </label>
-
-              <% if (field.type === 'textarea') { %>
-                <textarea
-                  id="<%= field.id %>"
-                  name="<%= field.id %>"
-                  class="form-control form-control-lg"
-                  rows="4"
-                  placeholder="<%= field.placeholder || '' %>"
-                  <%= field.required ? 'required' : '' %>
-                ></textarea>
-
-              <% } else if (field.type === 'select' && field.options) { %>
-                <select id="<%= field.id %>" name="<%= field.id %>" class="form-select form-select-lg" <%= field.required ? 'required' : '' %>>
-                  <option value="">— เลือก / Select —</option>
-                  <% (field.options || []).forEach(opt => { %>
-                    <option value="<%= opt %>"><%= opt %></option>
-                  <% }) %>
-                </select>
-
-              <% } else { %>
-                <input
-                  type="<%= field.type %>"
-                  id="<%= field.id %>"
-                  name="<%= field.id %>"
-                  class="form-control form-control-lg"
-                  placeholder="<%= field.placeholder || '' %>"
-                  <%= field.required ? 'required' : '' %>
-                >
+        <div class="card shadow-sm border-0 mb-5">
+          <div class="ra-doc-header">
+            <div>
+              <div class="subtitle"><%= config.org_name || 'ห้องปฏิบัติการแบคทีเรียวิทยาและราวิทยา' %></div>
+              <div class="title"><%= config.form_title_th || 'บันทึกการเข้า Remote Access เครื่องวิเคราะห์' %></div>
+              <div class="subtitle"><%= config.form_title || 'Remote Access Log for Analyzer' %></div>
+              <% if (config.form_description_th || config.form_description) { %>
+                <div class="subtitle mt-1" style="opacity:.7;font-size:11px"><%= config.form_description_th || config.form_description %></div>
               <% } %>
             </div>
-            <% }) %>
-
-            <div class="form-submit-area">
-              <div class="required-note">
-                <span class="required-star">*</span> ช่องที่มีเครื่องหมายดาวจำเป็นต้องกรอก / Required fields
-              </div>
-              <button type="submit" class="btn btn-primary btn-lg fw-bold w-100" id="submitBtn">
-                <i class="fas fa-paper-plane me-2"></i>ส่งคำขอ / Submit Request
-              </button>
+            <div>
+              <div class="doc-code"><%= config.doc_code || 'SD-Fo-04-MI-BM-036' %></div>
+              <div class="doc-meta">แก้ไขครั้งที่ 00 &nbsp;|&nbsp; วันที่ประกาศใช้ 1 เม.ย. 2569</div>
             </div>
+          </div>
 
-          </form>
+          <div class="card-body p-4">
+            <form action="/submit" method="POST" id="mainForm">
+
+              <!-- Info box -->
+              <div class="ra-info-box">
+                <div class="ra-info-row">
+                  <span class="ra-info-label">หน่วยงาน/ห้องปฏิบัติการ:</span>
+                  <input class="ra-info-input" type="text" name="info_department" value="หน่วยแบคทีเรียวิทยาและราวิทยา">
+                </div>
+                <div class="ra-info-row">
+                  <span class="ra-info-label">ชื่อเครื่องวิเคราะห์: <span class="text-danger">*</span></span>
+                  <input class="ra-info-input" type="text" name="info_analyzer_name" required placeholder="ระบุชื่อเครื่อง...">
+                </div>
+                <div class="ra-info-row">
+                  <span class="ra-info-label">หมายเลขเครื่อง/รหัสครุภัณฑ์:</span>
+                  <input class="ra-info-input" type="text" name="info_machine_no" placeholder="ระบุหมายเลข...">
+                </div>
+                <div class="ra-info-row">
+                  <span class="ra-info-label">สถานที่ติดตั้งเครื่อง:</span>
+                  <input class="ra-info-input" type="text" name="info_location" placeholder="ระบุสถานที่...">
+                </div>
+                <div class="ra-info-row">
+                  <span class="ra-info-label">วันที่บันทึก:</span>
+                  <input class="ra-info-input" type="date" name="info_record_date" value="<%= new Date().toISOString().split('T')[0] %>">
+                </div>
+              </div>
+
+              <!-- Section 1 -->
+              <div class="section-title">1. ข้อมูลบริษัทที่เข้าใช้งาน</div>
+              <div class="yn-row">
+                <span class="yn-num">1.1</span>
+                <span class="yn-label">ชื่อบริษัท <span class="text-danger">*</span></span>
+                <div style="flex:2"><input type="text" name="s1_company" class="form-control form-control-sm" required placeholder="ชื่อบริษัท..."></div>
+              </div>
+              <div class="yn-row">
+                <span class="yn-num">1.2</span>
+                <span class="yn-label">เบอร์โทรศัพท์ <span class="text-danger">*</span></span>
+                <div style="flex:2"><input type="tel" name="s1_phone" class="form-control form-control-sm" required placeholder="08X-XXX-XXXX"></div>
+              </div>
+              <div class="yn-row">
+                <span class="yn-num">1.3</span>
+                <span class="yn-label">อีเมล <span class="text-danger">*</span></span>
+                <div style="flex:2"><input type="email" name="s1_email" class="form-control form-control-sm" required placeholder="email@example.com"></div>
+              </div>
+              <div class="yn-row" style="flex-wrap:wrap">
+                <span class="yn-num">1.4</span>
+                <span class="yn-label">ช่องทาง Remote Access <span class="text-danger">*</span></span>
+                <div class="method-row w-100 mt-2" id="methodGroup">
+                  <label><input type="checkbox" name="s1_method" value="TeamViewer" class="method-cb"> TeamViewer</label>
+                  <label><input type="checkbox" name="s1_method" value="AnyDesk" class="method-cb"> AnyDesk</label>
+                  <label><input type="checkbox" name="s1_method" value="VPN" class="method-cb"> VPN</label>
+                  <label><input type="checkbox" name="s1_method" value="อื่น ๆ" class="method-cb"> อื่น ๆ
+                    <input type="text" name="s1_method_other" class="other-input" placeholder="ระบุ...">
+                  </label>
+                </div>
+                <div id="methodError" class="text-danger small ps-2" style="display:none;width:100%">กรุณาเลือกช่องทางอย่างน้อย 1 ช่องทาง</div>
+              </div>
+
+              <!-- Section 2 -->
+              <div class="section-title">2. รายละเอียดการเข้าใช้งาน</div>
+              <div class="yn-row">
+                <span class="yn-num">2.1</span>
+                <span class="yn-label">วันที่เข้าใช้งาน <span class="text-danger">*</span></span>
+                <div style="flex:2"><input type="date" name="s2_access_date" class="form-control form-control-sm" required></div>
+              </div>
+              <div class="yn-row">
+                <span class="yn-num">2.2</span>
+                <span class="yn-label">เวลาเริ่มต้น / สิ้นสุด <span class="text-danger">*</span></span>
+                <div style="flex:2; display:flex; gap:8px; align-items:center">
+                  <input type="time" name="s2_start_time" class="form-control form-control-sm" required style="max-width:140px">
+                  <span class="text-muted small">ถึง</span>
+                  <input type="time" name="s2_end_time" class="form-control form-control-sm" required style="max-width:140px">
+                </div>
+              </div>
+              <div style="padding:8px 0">
+                <div style="font-size:13px;margin-bottom:4px"><strong style="margin-right:8px">2.3</strong>วัตถุประสงค์</div>
+                <textarea name="s2_purpose" class="ra-textarea" rows="2" placeholder="ระบุวัตถุประสงค์..."></textarea>
+              </div>
+              <div style="padding:8px 0">
+                <div style="font-size:13px;margin-bottom:4px"><strong style="margin-right:8px">2.4</strong>งานที่ดำเนินการ</div>
+                <textarea name="s2_work_done" class="ra-textarea" rows="2" placeholder="ระบุงานที่ดำเนินการ..."></textarea>
+              </div>
+              <div class="yn-row">
+                <span class="yn-num">2.5</span>
+                <span class="yn-label">เครื่อง/ระบบที่เกี่ยวข้อง</span>
+                <div style="flex:2"><input type="text" name="s2_systems" class="form-control form-control-sm" placeholder="ระบุ..."></div>
+              </div>
+
+              <!-- Section 3 -->
+              <div class="section-title">3. การเปลี่ยนแปลงที่เกิดขึ้น</div>
+
+              <% const s3Items = [
+                {num:'3.1', name:'s3_1', label:'มีการเปลี่ยนแปลงค่าตั้งค่า'},
+                {num:'3.2', name:'s3_2', label:'มีการอัปเดตโปรแกรม/ซอฟต์แวร์'},
+                {num:'3.3', name:'s3_3', label:'มีการติดตั้ง/ถอนการติดตั้ง'},
+                {num:'3.4', name:'s3_4', label:'มีการแก้ไขระบบ/ฐานข้อมูล'},
+                {num:'3.5', name:'s3_5', label:'มีการเปลี่ยนแปลงอื่น ๆ'},
+              ] %>
+              <% s3Items.forEach(item => { %>
+              <div class="yn-row">
+                <span class="yn-num"><%= item.num %></span>
+                <span class="yn-label"><%= item.label %></span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="<%= item.name %>" value="ไม่มี" checked data-triggers-detail="มี" data-detail-target="<%= item.name %>_detail"> ไม่มี</label>
+                  <label><input type="radio" name="<%= item.name %>" value="มี" data-triggers-detail="มี" data-detail-target="<%= item.name %>_detail"> มี <span class="text-danger detail-star" id="star_<%= item.name %>" style="display:none">*</span></label>
+                </div>
+                <input type="text" name="<%= item.name %>_detail" id="<%= item.name %>_detail" class="detail-input ms-2" placeholder="ระบุรายละเอียด...">
+              </div>
+              <% }) %>
+
+              <div style="padding:8px 0">
+                <div style="font-size:13px;margin-bottom:4px;font-weight:600">รายละเอียดการเปลี่ยนแปลงทั้งหมด</div>
+                <textarea name="s3_all_changes" class="ra-textarea" rows="2" placeholder="ระบุรายละเอียดทั้งหมด (ถ้ามี)..."></textarea>
+              </div>
+
+              <!-- Section 4 -->
+              <div class="section-title">4. ผลการดำเนินการและการตรวจสอบ</div>
+
+              <!-- 4.1 -->
+              <div class="yn-row">
+                <span class="yn-num">4.1</span>
+                <span class="yn-label">เครื่องวิเคราะห์ใช้งานได้ตามปกติหลังดำเนินการ</span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="s4_1" value="ใช่" checked data-triggers-detail="ไม่ใช่" data-detail-target="s4_1_detail"> ใช่</label>
+                  <label><input type="radio" name="s4_1" value="ไม่ใช่" data-triggers-detail="ไม่ใช่" data-detail-target="s4_1_detail"> ไม่ใช่ <span class="text-danger detail-star" id="star_s4_1" style="display:none">*</span></label>
+                </div>
+                <input type="text" name="s4_1_detail" id="s4_1_detail" class="detail-input ms-2" placeholder="ระบุ...">
+              </div>
+              <!-- 4.2 -->
+              <div class="yn-row">
+                <span class="yn-num">4.2</span>
+                <span class="yn-label">ผลการตรวจสอบค่าตั้งค่า</span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="s4_2" value="ปกติ" checked data-triggers-detail="ไม่ปกติ" data-detail-target="s4_2_detail"> ปกติ</label>
+                  <label><input type="radio" name="s4_2" value="ไม่ปกติ" data-triggers-detail="ไม่ปกติ" data-detail-target="s4_2_detail"> ไม่ปกติ <span class="text-danger detail-star" id="star_s4_2" style="display:none">*</span></label>
+                </div>
+                <input type="text" name="s4_2_detail" id="s4_2_detail" class="detail-input ms-2" placeholder="ระบุ...">
+              </div>
+              <!-- 4.3 -->
+              <div class="yn-row">
+                <span class="yn-num">4.3</span>
+                <span class="yn-label">มีผลกระทบต่อการใช้งานหรือไม่</span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="s4_3" value="ไม่มี" checked data-triggers-detail="มี" data-detail-target="s4_3_detail"> ไม่มี</label>
+                  <label><input type="radio" name="s4_3" value="มี" data-triggers-detail="มี" data-detail-target="s4_3_detail"> มี <span class="text-danger detail-star" id="star_s4_3" style="display:none">*</span></label>
+                </div>
+                <input type="text" name="s4_3_detail" id="s4_3_detail" class="detail-input ms-2" placeholder="ระบุ...">
+              </div>
+              <!-- 4.4 -->
+              <div class="yn-row">
+                <span class="yn-num">4.4</span>
+                <span class="yn-label">มีข้อมูลสูญหายหรือผิดปกติ</span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="s4_4" value="ไม่มี" checked data-triggers-detail="มี" data-detail-target="s4_4_detail"> ไม่มี</label>
+                  <label><input type="radio" name="s4_4" value="มี" data-triggers-detail="มี" data-detail-target="s4_4_detail"> มี <span class="text-danger detail-star" id="star_s4_4" style="display:none">*</span></label>
+                </div>
+                <input type="text" name="s4_4_detail" id="s4_4_detail" class="detail-input ms-2" placeholder="ระบุ...">
+              </div>
+              <!-- 4.5 -->
+              <div class="yn-row">
+                <span class="yn-num">4.5</span>
+                <span class="yn-label">ได้บันทึกเหตุการณ์เรียบร้อยแล้ว</span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="s4_5" value="ใช่" checked data-triggers-detail="ไม่ใช่" data-detail-target="s4_5_detail"> ใช่</label>
+                  <label><input type="radio" name="s4_5" value="ไม่ใช่" data-triggers-detail="ไม่ใช่" data-detail-target="s4_5_detail"> ไม่ใช่ <span class="text-danger detail-star" id="star_s4_5" style="display:none">*</span></label>
+                </div>
+                <input type="text" name="s4_5_detail" id="s4_5_detail" class="detail-input ms-2" placeholder="ระบุ...">
+              </div>
+
+              <div style="padding:8px 0">
+                <div style="font-size:13px;margin-bottom:4px;font-weight:600">หมายเหตุเพิ่มเติม</div>
+                <textarea name="s4_note" class="ra-textarea" rows="2" placeholder="หมายเหตุ (ถ้ามี)..."></textarea>
+              </div>
+
+              <!-- Section 5 -->
+              <div class="section-title">5. ผู้รับผิดชอบและผู้รับทราบ</div>
+
+              <!-- 5.1 Requester -->
+              <div class="person-row">
+                <div class="person-role">5.1 เจ้าหน้าที่บริษัท <span class="text-danger">*</span></div>
+                <div class="person-fields">
+                  <div class="person-field" style="flex:2">
+                    <label>ชื่อ-นามสกุล *</label>
+                    <input type="text" name="s5_1_name" required placeholder="ชื่อ-นามสกุล...">
+                  </div>
+                  <div class="person-field" style="flex:1.5">
+                    <label>ตำแหน่ง</label>
+                    <input type="text" name="s5_1_position" placeholder="ตำแหน่ง...">
+                  </div>
+                  <div class="person-field" style="flex:1">
+                    <label>วันที่</label>
+                    <input type="date" name="s5_1_date" value="<%= new Date().toISOString().split('T')[0] %>">
+                  </div>
+                </div>
+                <div style="font-size:11px;color:#888;margin-bottom:4px">ลายมือชื่อ / Signature</div>
+                <div class="sig-pad-wrap">
+                  <canvas id="sig_5_1" class="sig-canvas" width="900" height="120"></canvas>
+                  <div class="sig-pad-footer">
+                    <span>วาดลายมือชื่อในกล่องนี้</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearSig('sig_5_1','inp_sig_5_1')">
+                      <i class="fas fa-eraser me-1"></i>ล้าง
+                    </button>
+                  </div>
+                </div>
+                <input type="hidden" name="sig_5_1" id="inp_sig_5_1">
+              </div>
+
+              <!-- 5.2 Lab staff -->
+              <div class="person-row">
+                <div class="person-role">5.2 เจ้าหน้าที่ผู้รับผิดชอบของหน่วยงาน</div>
+                <div class="person-fields">
+                  <div class="person-field" style="flex:2">
+                    <label>ชื่อ-นามสกุล</label>
+                    <input type="text" name="s5_2_name" placeholder="ชื่อ-นามสกุล...">
+                  </div>
+                  <div class="person-field" style="flex:1.5">
+                    <label>ตำแหน่ง</label>
+                    <input type="text" name="s5_2_position" placeholder="ตำแหน่ง...">
+                  </div>
+                  <div class="person-field" style="flex:1">
+                    <label>วันที่</label>
+                    <input type="date" name="s5_2_date">
+                  </div>
+                </div>
+                <div style="font-size:11px;color:#888;margin-bottom:4px">ลายมือชื่อ / Signature</div>
+                <div class="sig-pad-wrap">
+                  <canvas id="sig_5_2" class="sig-canvas" width="900" height="120"></canvas>
+                  <div class="sig-pad-footer">
+                    <span>วาดลายมือชื่อในกล่องนี้</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearSig('sig_5_2','inp_sig_5_2')">
+                      <i class="fas fa-eraser me-1"></i>ล้าง
+                    </button>
+                  </div>
+                </div>
+                <input type="hidden" name="sig_5_2" id="inp_sig_5_2">
+              </div>
+
+              <!-- 5.3 Approver -->
+              <div class="person-row">
+                <div class="person-role">5.3 ผู้อนุมัติ/ผู้รับทราบ (ถ้ามี)</div>
+                <div class="person-fields">
+                  <div class="person-field" style="flex:2">
+                    <label>ชื่อ-นามสกุล</label>
+                    <input type="text" name="s5_3_name" placeholder="ชื่อ-นามสกุล...">
+                  </div>
+                  <div class="person-field" style="flex:1.5">
+                    <label>ตำแหน่ง</label>
+                    <input type="text" name="s5_3_position" placeholder="ตำแหน่ง...">
+                  </div>
+                  <div class="person-field" style="flex:1">
+                    <label>วันที่</label>
+                    <input type="date" name="s5_3_date">
+                  </div>
+                </div>
+                <div style="font-size:11px;color:#888;margin-bottom:4px">ลายมือชื่อ / Signature</div>
+                <div class="sig-pad-wrap">
+                  <canvas id="sig_5_3" class="sig-canvas" width="900" height="120"></canvas>
+                  <div class="sig-pad-footer">
+                    <span>วาดลายมือชื่อในกล่องนี้</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearSig('sig_5_3','inp_sig_5_3')">
+                      <i class="fas fa-eraser me-1"></i>ล้าง
+                    </button>
+                  </div>
+                </div>
+                <input type="hidden" name="sig_5_3" id="inp_sig_5_3">
+              </div>
+
+              <!-- Section 6 -->
+              <div class="section-title">6. บันทึกเพิ่มเติม / เหตุการณ์พิเศษ</div>
+              <div class="yn-row" style="align-items:center">
+                <span style="font-size:13px;margin-right:10px">เอกสารแนบ:</span>
+                <div class="yn-opts">
+                  <label><input type="radio" name="s6_attachment" value="ไม่มี" checked> ไม่มี</label>
+                  <label><input type="radio" name="s6_attachment" value="มี"> มี</label>
+                </div>
+                <input type="text" name="s6_attachment_detail" class="detail-input ms-2" placeholder="ระบุ...">
+              </div>
+              <div style="padding:8px 0">
+                <textarea name="s6_note" class="ra-textarea" rows="3" placeholder="บันทึกเพิ่มเติม..."></textarea>
+              </div>
+
+              <!-- Section 7: Extra fields from Form Builder -->
+              <% const extraFields = JSON.parse(config.fields || '[]'); %>
+              <% if (extraFields.length > 0) { %>
+              <div class="section-title">7. ข้อมูลเพิ่มเติม / Additional Information</div>
+              <% extraFields.forEach(field => { %>
+                <% if (field.type === 'textarea') { %>
+                <div style="padding:8px 0">
+                  <div style="font-size:13px;margin-bottom:4px">
+                    <strong><%= field.label_th || field.label %></strong>
+                    <% if (field.label && field.label_th && field.label !== field.label_th) { %><span class="text-muted small ms-1">(<%= field.label %>)</span><% } %>
+                    <% if (field.required) { %><span class="text-danger ms-1">*</span><% } %>
+                  </div>
+                  <textarea name="extra_<%= field.id %>" class="ra-textarea" rows="2"
+                    placeholder="<%= field.placeholder || '' %>"
+                    <%= field.required ? 'required' : '' %>></textarea>
+                </div>
+                <% } else if (field.type === 'select') { %>
+                <div class="yn-row">
+                  <span class="yn-label">
+                    <%= field.label_th || field.label %>
+                    <% if (field.label && field.label_th && field.label !== field.label_th) { %><span class="text-muted small ms-1">(<%= field.label %>)</span><% } %>
+                    <% if (field.required) { %><span class="text-danger ms-1">*</span><% } %>
+                  </span>
+                  <div style="flex:2">
+                    <select name="extra_<%= field.id %>" class="form-select form-select-sm" <%= field.required ? 'required' : '' %>>
+                      <option value="">-- เลือก / Select --</option>
+                      <% (field.options || []).forEach(opt => { %>
+                        <option value="<%= opt %>"><%= opt %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                </div>
+                <% } else { %>
+                <div class="yn-row">
+                  <span class="yn-label">
+                    <%= field.label_th || field.label %>
+                    <% if (field.label && field.label_th && field.label !== field.label_th) { %><span class="text-muted small ms-1">(<%= field.label %>)</span><% } %>
+                    <% if (field.required) { %><span class="text-danger ms-1">*</span><% } %>
+                  </span>
+                  <div style="flex:2">
+                    <input type="<%= field.type %>" name="extra_<%= field.id %>"
+                      class="form-control form-control-sm"
+                      placeholder="<%= field.placeholder || '' %>"
+                      <%= field.required ? 'required' : '' %>>
+                  </div>
+                </div>
+                <% } %>
+              <% }) %>
+              <% } %>
+
+              <!-- Submit -->
+              <div class="mt-4 pt-3 border-top">
+                <div class="small text-muted mb-3">
+                  <span class="text-danger">*</span> ช่องที่มีเครื่องหมายดาวจำเป็นต้องกรอก
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg fw-bold w-100" id="submitBtn">
+                  <i class="fas fa-paper-plane me-2"></i>ส่งแบบฟอร์ม / Submit
+                </button>
+              </div>
+
+            </form>
+          </div>
         </div>
 
-        <p class="text-center text-muted small mt-3">
-          <i class="fas fa-lock me-1"></i>
-          ข้อมูลของคุณได้รับการเก็บรักษาอย่างปลอดภัย / Your information is kept secure
-        </p>
       </div>
     </div>
   </div>
 </div>
 
 <script>
+// ── Signature pads ─────────────────────────────────────────────────────────────
+function initSigPad(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let drawing = false, lastX = 0, lastY = 0;
+
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    const sx = canvas.width  / r.width;
+    const sy = canvas.height / r.height;
+    const src = e.touches ? e.touches[0] : e;
+    return { x: (src.clientX - r.left) * sx, y: (src.clientY - r.top) * sy };
+  }
+
+  function start(e) {
+    e.preventDefault();
+    drawing = true;
+    const p = pos(e);
+    lastX = p.x; lastY = p.y;
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+  }
+  function move(e) {
+    e.preventDefault();
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastX = p.x; lastY = p.y;
+  }
+  function stop() { drawing = false; }
+
+  canvas.addEventListener('mousedown',  start);
+  canvas.addEventListener('mousemove',  move);
+  canvas.addEventListener('mouseup',    stop);
+  canvas.addEventListener('mouseleave', stop);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove',  move,  { passive: false });
+  canvas.addEventListener('touchend',   stop);
+}
+
+function clearSig(canvasId, inputId) {
+  const canvas = document.getElementById(canvasId);
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  document.getElementById(inputId).value = '';
+}
+
+function isCanvasEmpty(canvas) {
+  return !canvas.getContext('2d')
+    .getImageData(0, 0, canvas.width, canvas.height)
+    .data.some(v => v !== 0);
+}
+
+initSigPad('sig_5_1');
+initSigPad('sig_5_2');
+initSigPad('sig_5_3');
+
+// ── Required detail validation ─────────────────────────────────────────────────
+document.querySelectorAll('input[type="radio"][data-triggers-detail]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    const trigger     = this.dataset.triggersDetail;
+    const targetId    = this.dataset.detailTarget;
+    const targetInput = document.getElementById(targetId);
+    const starEl      = document.getElementById('star_' + this.name);
+    if (!targetInput) return;
+
+    const shouldRequire = this.value === trigger;
+    targetInput.required = shouldRequire;
+    targetInput.classList.toggle('is-required', shouldRequire);
+    if (starEl) starEl.style.display = shouldRequire ? 'inline' : 'none';
+  });
+});
+
+// ── Submit: validate checkboxes + capture signatures ──────────────────────────
 document.getElementById('mainForm').addEventListener('submit', function(e) {
+  const methodChecked = document.querySelectorAll('.method-cb:checked').length > 0;
+  const methodError   = document.getElementById('methodError');
+  if (!methodChecked) {
+    e.preventDefault();
+    methodError.style.display = 'block';
+    document.getElementById('methodGroup').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  methodError.style.display = 'none';
+
+  [['sig_5_1','inp_sig_5_1'],['sig_5_2','inp_sig_5_2'],['sig_5_3','inp_sig_5_3']].forEach(([cid, iid]) => {
+    const canvas = document.getElementById(cid);
+    const input  = document.getElementById(iid);
+    if (canvas && !isCanvasEmpty(canvas)) {
+      input.value = canvas.toDataURL('image/png');
+    }
+  });
+
   const btn = document.getElementById('submitBtn');
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่ง...';

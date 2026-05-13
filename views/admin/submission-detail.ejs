@@ -15,6 +15,9 @@
         </p>
       </div>
       <div class="d-flex gap-2">
+        <a href="/admin/submissions/<%= submission.id %>/preview" target="_blank" class="btn btn-outline-primary">
+          <i class="fas fa-eye me-1"></i>Preview PDF
+        </a>
         <% if (submission.status === 'approved' && submission.document_code) { %>
           <a href="/admin/submissions/<%= submission.id %>/pdf" class="btn btn-success">
             <i class="fas fa-file-pdf me-1"></i>Download PDF
@@ -49,23 +52,83 @@
             <p class="admin-card-subtitle">Data provided by the applicant</p>
           </div>
           <div class="detail-fields">
-            <% Object.values(submission.data).forEach(field => { %>
+            <% const d = submission.data; %>
+
+            <!-- Info -->
+            <% if (d.info) { %>
+            <div class="detail-section-head">ข้อมูลทั่วไป</div>
+            <div class="detail-field-row"><div class="detail-field-label">หน่วยงาน/ห้องปฏิบัติการ</div><div class="detail-field-value"><%= d.info.department || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">ชื่อเครื่องวิเคราะห์</div><div class="detail-field-value"><%= d.info.analyzer_name || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">หมายเลขเครื่อง</div><div class="detail-field-value"><%= d.info.machine_no || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">สถานที่ติดตั้ง</div><div class="detail-field-value"><%= d.info.location || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">วันที่บันทึก</div><div class="detail-field-value"><%= d.info.record_date || '—' %></div></div>
+            <% } %>
+
+            <!-- Section 1 -->
+            <% if (d.s1) { %>
+            <div class="detail-section-head">1. ข้อมูลบริษัทที่เข้าใช้งาน</div>
+            <div class="detail-field-row"><div class="detail-field-label">ชื่อบริษัท</div><div class="detail-field-value"><%= d.s1.company || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">เบอร์โทรศัพท์</div><div class="detail-field-value"><a href="tel:<%= d.s1.phone %>"><%= d.s1.phone || '—' %></a></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">อีเมล</div><div class="detail-field-value"><% if(d.s1.email){ %><a href="mailto:<%= d.s1.email %>"><%= d.s1.email %></a><% } else { %>—<% } %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">ช่องทาง Remote Access</div><div class="detail-field-value"><%= (d.s1.method||[]).join(', ') || '—' %><%= d.s1.method_other ? ' (' + d.s1.method_other + ')' : '' %></div></div>
+            <% } %>
+
+            <!-- Section 2 -->
+            <% if (d.s2) { %>
+            <div class="detail-section-head">2. รายละเอียดการเข้าใช้งาน</div>
+            <div class="detail-field-row"><div class="detail-field-label">วันที่เข้าใช้งาน</div><div class="detail-field-value"><%= d.s2.access_date || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">เวลา</div><div class="detail-field-value"><%= d.s2.start_time || '—' %> — <%= d.s2.end_time || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">วัตถุประสงค์</div><div class="detail-field-value"><%= d.s2.purpose || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">งานที่ดำเนินการ</div><div class="detail-field-value"><%= d.s2.work_done || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">เครื่อง/ระบบที่เกี่ยวข้อง</div><div class="detail-field-value"><%= d.s2.systems || '—' %></div></div>
+            <% } %>
+
+            <!-- Section 3 -->
+            <% if (d.s3 && d.s3.items) { %>
+            <div class="detail-section-head">3. การเปลี่ยนแปลงที่เกิดขึ้น</div>
+            <% d.s3.items.forEach((item, i) => { %>
             <div class="detail-field-row">
-              <div class="detail-field-label">
-                <span class="label-th"><%= field.label_th || field.label %></span>
-                <span class="label-en-small"><%= field.label %></span>
-              </div>
-              <div class="detail-field-value">
-                <% if (field.type === 'email' && field.value) { %>
-                  <a href="mailto:<%= field.value %>"><%= field.value %></a>
-                <% } else if (field.type === 'tel' && field.value) { %>
-                  <a href="tel:<%= field.value %>"><%= field.value %></a>
-                <% } else { %>
-                  <%= field.value || '—' %>
-                <% } %>
-              </div>
+              <div class="detail-field-label">3.<%= i+1 %> <%= item.label %></div>
+              <div class="detail-field-value"><span class="badge <%= item.value==='มี' ? 'bg-warning text-dark' : 'bg-secondary' %>"><%= item.value || '—' %></span><%= item.detail ? ' — ' + item.detail : '' %></div>
             </div>
             <% }) %>
+            <% } %>
+
+            <!-- Section 4 -->
+            <% if (d.s4 && d.s4.items) { %>
+            <div class="detail-section-head">4. ผลการดำเนินการและการตรวจสอบ</div>
+            <% d.s4.items.forEach((item, i) => { %>
+            <div class="detail-field-row">
+              <div class="detail-field-label">4.<%= i+1 %> <%= item.label %></div>
+              <div class="detail-field-value"><span class="badge bg-info text-dark"><%= item.value || '—' %></span><%= item.detail ? ' — ' + item.detail : '' %></div>
+            </div>
+            <% }) %>
+            <% if (d.s4.note) { %><div class="detail-field-row"><div class="detail-field-label">หมายเหตุ</div><div class="detail-field-value"><%= d.s4.note %></div></div><% } %>
+            <% } %>
+
+            <!-- Extra fields -->
+            <% if (d.extra_fields && d.extra_fields.some(f => f.value)) { %>
+            <div class="detail-section-head">7. ข้อมูลเพิ่มเติม / Additional Information</div>
+            <% d.extra_fields.filter(f => f.value).forEach(f => { %>
+            <div class="detail-field-row">
+              <div class="detail-field-label"><%= f.label_th || f.label %></div>
+              <div class="detail-field-value"><%= f.value %></div>
+            </div>
+            <% }) %>
+            <% } %>
+
+            <!-- Section 5 -->
+            <% if (d.s5 && d.s5.requester) { %>
+            <div class="detail-section-head">5. ผู้รับผิดชอบ</div>
+            <div class="detail-field-row"><div class="detail-field-label">เจ้าหน้าที่บริษัท</div><div class="detail-field-value"><%= d.s5.requester.name || '—' %> | <%= d.s5.requester.position || '—' %> | <%= d.s5.requester.date || '—' %></div></div>
+            <% } %>
+
+            <!-- Section 6 -->
+            <% if (d.s6) { %>
+            <div class="detail-section-head">6. บันทึกเพิ่มเติม</div>
+            <div class="detail-field-row"><div class="detail-field-label">เอกสารแนบ</div><div class="detail-field-value"><%= d.s6.attachment || '—' %><%= d.s6.attachment_detail ? ' — ' + d.s6.attachment_detail : '' %></div></div>
+            <% if (d.s6.note) { %><div class="detail-field-row"><div class="detail-field-label">บันทึกเพิ่มเติม</div><div class="detail-field-value"><%= d.s6.note %></div></div><% } %>
+            <% } %>
           </div>
         </div>
       </div>
@@ -172,8 +235,156 @@
           </div>
         </div>
       </div>
+    <!-- Admin signatures: 5.2 & 5.3 -->
+    <div class="row g-4 mt-0">
+      <div class="col-12">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">5.2 & 5.3 — ลายเซ็นผู้รับผิดชอบ / ผู้อนุมัติ</h2>
+            <p class="admin-card-subtitle">กรอกข้อมูลและลงนามโดยเจ้าหน้าที่ผู้รับผิดชอบและผู้อนุมัติ</p>
+          </div>
+          <div class="p-4">
+            <% const ls = (d.s5 && d.s5.lab_staff) ? d.s5.lab_staff : {}; %>
+            <% const ap = (d.s5 && d.s5.approver)  ? d.s5.approver  : {}; %>
+            <form action="/admin/submissions/<%= submission.id %>/sign" method="POST" id="signForm">
+
+              <div class="row g-4">
+                <!-- 5.2 -->
+                <div class="col-md-6">
+                  <div class="p-3 border rounded bg-light">
+                    <div class="fw-bold text-primary mb-3">5.2 เจ้าหน้าที่ผู้รับผิดชอบของหน่วยงาน</div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">ชื่อ-นามสกุล</label>
+                      <input type="text" name="s5_2_name" class="form-control form-control-sm" value="<%= ls.name || '' %>" placeholder="ชื่อ-นามสกุล...">
+                    </div>
+                    <div class="row g-2 mb-2">
+                      <div class="col">
+                        <label class="form-label small fw-semibold">ตำแหน่ง</label>
+                        <input type="text" name="s5_2_position" class="form-control form-control-sm" value="<%= ls.position || '' %>" placeholder="ตำแหน่ง...">
+                      </div>
+                      <div class="col-auto">
+                        <label class="form-label small fw-semibold">วันที่</label>
+                        <input type="date" name="s5_2_date" class="form-control form-control-sm" value="<%= ls.date || '' %>">
+                      </div>
+                    </div>
+                    <label class="form-label small fw-semibold">ลายมือชื่อ / Signature</label>
+                    <div class="sig-pad-wrap-a">
+                      <canvas id="sig_5_2" class="sig-canvas-a" width="800" height="110"></canvas>
+                      <div class="sig-pad-footer-a">
+                        <span class="text-muted" style="font-size:11px">วาดลายมือชื่อในกล่องนี้</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearSigA('sig_5_2','inp_sig_5_2')">
+                          <i class="fas fa-eraser me-1"></i>ล้าง
+                        </button>
+                      </div>
+                    </div>
+                    <% if (ls.signature && ls.signature.startsWith('data:image')) { %>
+                      <div class="mt-1 text-success small"><i class="fas fa-check-circle me-1"></i>มีลายเซ็นบันทึกไว้แล้ว — วาดใหม่เพื่อแทนที่</div>
+                    <% } %>
+                    <input type="hidden" name="sig_5_2" id="inp_sig_5_2">
+                  </div>
+                </div>
+
+                <!-- 5.3 -->
+                <div class="col-md-6">
+                  <div class="p-3 border rounded bg-light">
+                    <div class="fw-bold text-primary mb-3">5.3 ผู้อนุมัติ/ผู้รับทราบ (ถ้ามี)</div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">ชื่อ-นามสกุล</label>
+                      <input type="text" name="s5_3_name" class="form-control form-control-sm" value="<%= ap.name || '' %>" placeholder="ชื่อ-นามสกุล...">
+                    </div>
+                    <div class="row g-2 mb-2">
+                      <div class="col">
+                        <label class="form-label small fw-semibold">ตำแหน่ง</label>
+                        <input type="text" name="s5_3_position" class="form-control form-control-sm" value="<%= ap.position || '' %>" placeholder="ตำแหน่ง...">
+                      </div>
+                      <div class="col-auto">
+                        <label class="form-label small fw-semibold">วันที่</label>
+                        <input type="date" name="s5_3_date" class="form-control form-control-sm" value="<%= ap.date || '' %>">
+                      </div>
+                    </div>
+                    <label class="form-label small fw-semibold">ลายมือชื่อ / Signature</label>
+                    <div class="sig-pad-wrap-a">
+                      <canvas id="sig_5_3" class="sig-canvas-a" width="800" height="110"></canvas>
+                      <div class="sig-pad-footer-a">
+                        <span class="text-muted" style="font-size:11px">วาดลายมือชื่อในกล่องนี้</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="clearSigA('sig_5_3','inp_sig_5_3')">
+                          <i class="fas fa-eraser me-1"></i>ล้าง
+                        </button>
+                      </div>
+                    </div>
+                    <% if (ap.signature && ap.signature.startsWith('data:image')) { %>
+                      <div class="mt-1 text-success small"><i class="fas fa-check-circle me-1"></i>มีลายเซ็นบันทึกไว้แล้ว — วาดใหม่เพื่อแทนที่</div>
+                    <% } %>
+                    <input type="hidden" name="sig_5_3" id="inp_sig_5_3">
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3">
+                <button type="submit" class="btn btn-primary fw-bold">
+                  <i class="fas fa-floppy-disk me-2"></i>บันทึกลายเซ็น
+                  <% if (submission.status === 'approved') { %>(และอัปเดต PDF)<% } %>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 </div>
+
+<style>
+.sig-pad-wrap-a { border:1px solid #aaa; border-radius:4px; overflow:hidden; background:#fff; margin-top:4px; }
+.sig-canvas-a   { display:block; width:100%; height:80px; cursor:crosshair; touch-action:none; background:#fff; }
+.sig-pad-footer-a { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; background:#f5f5f5; border-top:1px solid #ddd; }
+</style>
+
+<script>
+function initSigPadA(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    const sx = canvas.width / r.width, sy = canvas.height / r.height;
+    const src = e.touches ? e.touches[0] : e;
+    return { x: (src.clientX - r.left) * sx, y: (src.clientY - r.top) * sy };
+  }
+  function start(e) { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+  function move(e)  { e.preventDefault(); if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+  function stop()   { drawing = false; }
+
+  canvas.addEventListener('mousedown',  start);
+  canvas.addEventListener('mousemove',  move);
+  canvas.addEventListener('mouseup',    stop);
+  canvas.addEventListener('mouseleave', stop);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove',  move,  { passive: false });
+  canvas.addEventListener('touchend',   stop);
+}
+
+function clearSigA(canvasId, inputId) {
+  document.getElementById(canvasId).getContext('2d').clearRect(0, 0, 800, 110);
+  document.getElementById(inputId).value = '';
+}
+
+function isCanvasEmptyA(canvas) {
+  return !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v !== 0);
+}
+
+initSigPadA('sig_5_2');
+initSigPadA('sig_5_3');
+
+document.getElementById('signForm').addEventListener('submit', function() {
+  [['sig_5_2','inp_sig_5_2'],['sig_5_3','inp_sig_5_3']].forEach(([cid, iid]) => {
+    const canvas = document.getElementById(cid);
+    if (canvas && !isCanvasEmptyA(canvas)) document.getElementById(iid).value = canvas.toDataURL('image/png');
+  });
+});
+</script>
 
 <%- include('../partials/footer') %>

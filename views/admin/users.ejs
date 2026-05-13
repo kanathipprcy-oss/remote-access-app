@@ -1,0 +1,107 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <h1 class="admin-page-title">Users</h1>
+        <p class="admin-page-subtitle">Manage admin accounts</p>
+      </div>
+    </div>
+
+    <% if (success && success.length) { %>
+      <div class="alert alert-success d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-check"></i><%= success[0] %>
+      </div>
+    <% } %>
+    <% if (error && error.length) { %>
+      <div class="alert alert-danger d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-exclamation"></i><%= error[0] %>
+      </div>
+    <% } %>
+
+    <div class="row g-4">
+      <!-- User list -->
+      <div class="col-lg-7">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">Admin Accounts</h2>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% users.forEach(u => { %>
+                <tr>
+                  <td class="fw-semibold"><%= u.full_name %></td>
+                  <td class="text-muted"><%= u.email %></td>
+                  <td>
+                    <% if (u.is_active) { %>
+                      <span class="badge bg-success">Active</span>
+                    <% } else { %>
+                      <span class="badge bg-secondary">Inactive</span>
+                    <% } %>
+                  </td>
+                  <td class="text-muted small"><%= new Date(u.created_at).toLocaleDateString('th-TH') %></td>
+                  <td>
+                    <% if (u.id !== user.id) { %>
+                      <form action="/admin/users/<%= u.id %>/toggle" method="POST" class="d-inline"
+                            onsubmit="return confirm('<%= u.is_active ? 'Deactivate' : 'Activate' %> this account?')">
+                        <button type="submit" class="btn btn-sm <%= u.is_active ? 'btn-outline-danger' : 'btn-outline-success' %>">
+                          <%= u.is_active ? 'Deactivate' : 'Activate' %>
+                        </button>
+                      </form>
+                    <% } else { %>
+                      <span class="text-muted small">(you)</span>
+                    <% } %>
+                  </td>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add user -->
+      <div class="col-lg-5">
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">Add New Admin</h2>
+          </div>
+          <div class="p-4">
+            <form action="/admin/users/add" method="POST">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Full Name</label>
+                <input type="text" name="full_name" class="form-control" placeholder="ชื่อ-นามสกุล..." required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Email</label>
+                <input type="email" name="email" class="form-control" placeholder="email@example.com" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="Min 8 characters" required minlength="8">
+              </div>
+              <button type="submit" class="btn btn-primary w-100 fw-bold">
+                <i class="fas fa-user-plus me-2"></i>Create Admin Account
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<%- include('../partials/footer') %>

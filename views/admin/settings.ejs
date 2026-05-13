@@ -36,8 +36,14 @@
               <div class="mb-3">
                 <label class="form-label fw-semibold">Organization Name <span class="text-danger">*</span></label>
                 <input type="text" name="org_name" class="form-control form-control-lg"
-                       value="<%= config.org_name %>" placeholder="e.g. ABC Company" required>
-                <div class="form-text">This name appears in the PDF header and email notifications</div>
+                       value="<%= config.org_name %>" placeholder="e.g. ห้องปฏิบัติการแบคทีเรียวิทยาและราวิทยา" required>
+                <div class="form-text">Appears in the PDF header, form header, and email notifications</div>
+              </div>
+              <div class="mb-0">
+                <label class="form-label fw-semibold">Document Code</label>
+                <input type="text" name="doc_code" class="form-control"
+                       value="<%= config.doc_code || 'SD-Fo-04-MI-BM-036' %>" placeholder="e.g. SD-Fo-04-MI-BM-036">
+                <div class="form-text">Shown on the form and stamped on every approved PDF</div>
               </div>
             </div>
           </div>
@@ -104,15 +110,62 @@
             </div>
           </div>
 
-          <div class="admin-card">
-            <div class="admin-card-header"><h2 class="admin-card-title">Document Code Format</h2></div>
+        </div>
+
+        <!-- PDF Footer Signers -->
+        <div class="col-12">
+          <div class="admin-card mb-4">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">PDF Footer Signers</h2>
+              <p class="admin-card-subtitle">Names and signatures printed in the footer of every generated PDF</p>
+            </div>
             <div class="p-4">
-              <div class="code-format-example">RAR-202605-00001</div>
-              <ul class="small text-muted mt-3 ps-3 mb-0">
-                <li><strong>RAR</strong> — Remote Access Request</li>
-                <li><strong>202605</strong> — Year + Month</li>
-                <li><strong>00001</strong> — Sequential number</li>
-              </ul>
+              <%
+                const defaultSigners = [
+                  { role: 'ผู้จัดทำ',    name: 'ทนพญ.สุรีรัตน์ เจะและ', signature: '' },
+                  { role: 'ผู้ตรวจสอบ', name: 'ทนพญ.สุนทรา กาวิละ',    signature: '' },
+                  { role: 'ผู้อนุมัติ', name: 'ทนพญ.สุรีรัตน์ เจะและ', signature: '' },
+                ];
+                const footerSigners = config.pdf_footer ? JSON.parse(config.pdf_footer) : defaultSigners;
+              %>
+              <div class="row g-3" id="signersList">
+                <% footerSigners.forEach((s, i) => { %>
+                <div class="col-md-4 signer-row" data-index="<%= i %>">
+                  <div class="border rounded p-3 bg-light h-100">
+                    <div class="d-flex gap-2 mb-2 align-items-start">
+                      <div class="flex-grow-1">
+                        <input type="text" name="footer_role_<%= i %>" class="form-control form-control-sm mb-1"
+                          value="<%= s.role %>" placeholder="Role (e.g. ผู้จัดทำ)">
+                        <input type="text" name="footer_name_<%= i %>" class="form-control form-control-sm"
+                          value="<%= s.name %>" placeholder="Full name...">
+                      </div>
+                      <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0" onclick="removeSigner(this)">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                    <div class="mt-2">
+                      <div class="small fw-semibold mb-1">ลายมือชื่อ / Signature</div>
+                      <div class="sig-pad-wrap-a">
+                        <canvas id="footer_sig_canvas_<%= i %>" class="sig-canvas-a" width="800" height="150"></canvas>
+                        <div class="sig-pad-footer-a">
+                          <span class="text-muted" style="font-size:11px">วาดลายมือชื่อในกล่องนี้</span>
+                          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                            onclick="clearFooterSig(<%= i %>)"><i class="fas fa-eraser me-1"></i>ล้าง</button>
+                        </div>
+                      </div>
+                      <% if (s.signature && s.signature.startsWith('data:image')) { %>
+                        <div class="mt-1 text-success small"><i class="fas fa-check-circle me-1"></i>มีลายเซ็นบันทึกไว้ — วาดใหม่เพื่อแทนที่</div>
+                      <% } %>
+                    </div>
+                    <input type="hidden" name="footer_sig_<%= i %>" id="footer_sig_<%= i %>" value="<%= s.signature || '' %>">
+                  </div>
+                </div>
+                <% }) %>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary mt-3" onclick="addSigner()">
+                <i class="fas fa-plus me-1"></i>Add Signer
+              </button>
+              <div class="form-text mt-2">Columns in the PDF footer — each shows role, signature, and name.</div>
             </div>
           </div>
         </div>
@@ -136,6 +189,110 @@ function copyUrl() {
     setTimeout(() => btn.innerHTML = '<i class="fas fa-copy"></i>', 2000);
   });
 }
+
+// ── Footer signature pads ─────────────────────────────────────────────────────
+function initFooterSigPad(idx) {
+  const canvas = document.getElementById(`footer_sig_canvas_${idx}`);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  function pos(e) {
+    const r  = canvas.getBoundingClientRect();
+    const sx = canvas.width / r.width, sy = canvas.height / r.height;
+    const src = e.touches ? e.touches[0] : e;
+    return { x: (src.clientX - r.left) * sx, y: (src.clientY - r.top) * sy };
+  }
+  function start(e) { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+  function move(e)  { e.preventDefault(); if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+  function stop()   { drawing = false; }
+
+  canvas.addEventListener('mousedown',  start);
+  canvas.addEventListener('mousemove',  move);
+  canvas.addEventListener('mouseup',    stop);
+  canvas.addEventListener('mouseleave', stop);
+  canvas.addEventListener('touchstart', start, { passive: false });
+  canvas.addEventListener('touchmove',  move,  { passive: false });
+  canvas.addEventListener('touchend',   stop);
+}
+
+function clearFooterSig(idx) {
+  const canvas = document.getElementById(`footer_sig_canvas_${idx}`);
+  if (canvas) canvas.getContext('2d').clearRect(0, 0, 800, 150);
+  const inp = document.getElementById(`footer_sig_${idx}`);
+  if (inp) inp.value = '';
+}
+
+function isCanvasEmpty(canvas) {
+  return !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v !== 0);
+}
+
+function reindexSigners() {
+  document.querySelectorAll('#signersList .signer-row').forEach((row, i) => {
+    row.dataset.index = i;
+    row.querySelectorAll('input[name]').forEach(inp => {
+      inp.name = inp.name.replace(/_\d+$/, `_${i}`);
+      if (inp.id) inp.id = inp.id.replace(/_\d+$/, `_${i}`);
+    });
+    const canvas = row.querySelector('canvas');
+    if (canvas) canvas.id = `footer_sig_canvas_${i}`;
+    const clearBtn = row.querySelector('[onclick^="clearFooterSig"]');
+    if (clearBtn) clearBtn.setAttribute('onclick', `clearFooterSig(${i})`);
+  });
+}
+
+function addSigner() {
+  const list = document.getElementById('signersList');
+  const idx  = list.querySelectorAll('.signer-row').length;
+  const col  = document.createElement('div');
+  col.className = 'col-md-4 signer-row';
+  col.dataset.index = idx;
+  col.innerHTML = `
+    <div class="border rounded p-3 bg-light h-100">
+      <div class="d-flex gap-2 mb-2 align-items-start">
+        <div class="flex-grow-1">
+          <input type="text" name="footer_role_${idx}" class="form-control form-control-sm mb-1" placeholder="Role...">
+          <input type="text" name="footer_name_${idx}" class="form-control form-control-sm" placeholder="Full name...">
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0" onclick="removeSigner(this)">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+      <div class="mt-2">
+        <div class="small fw-semibold mb-1">ลายมือชื่อ / Signature</div>
+        <div class="sig-pad-wrap-a">
+          <canvas id="footer_sig_canvas_${idx}" class="sig-canvas-a" width="800" height="150"></canvas>
+          <div class="sig-pad-footer-a">
+            <span class="text-muted" style="font-size:11px">วาดลายมือชื่อในกล่องนี้</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+              onclick="clearFooterSig(${idx})"><i class="fas fa-eraser me-1"></i>ล้าง</button>
+          </div>
+        </div>
+      </div>
+      <input type="hidden" name="footer_sig_${idx}" id="footer_sig_${idx}" value="">
+    </div>`;
+  list.appendChild(col);
+  initFooterSigPad(idx);
+}
+
+function removeSigner(btn) {
+  btn.closest('.signer-row').remove();
+  reindexSigners();
+}
+
+// Init all existing pads and capture on submit
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#signersList .signer-row').forEach((row, i) => initFooterSigPad(i));
+
+  document.querySelector('form').addEventListener('submit', () => {
+    document.querySelectorAll('#signersList .signer-row').forEach((row, i) => {
+      const canvas = document.getElementById(`footer_sig_canvas_${i}`);
+      const inp    = document.getElementById(`footer_sig_${i}`);
+      if (canvas && inp && !isCanvasEmpty(canvas)) inp.value = canvas.toDataURL('image/png');
+    });
+  });
+});
 </script>
 
 <%- include('../partials/footer') %>

@@ -3,7 +3,8 @@ const puppeteer = require('puppeteer');
 async function generatePDF(submission, config, outputPath) {
   const browser = await puppeteer.launch({
     headless: 'new',
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu']
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--single-process']
   });
   try {
     const page = await browser.newPage();
@@ -12,7 +13,7 @@ async function generatePDF(submission, config, outputPath) {
       path:            outputPath,
       format:          'A4',
       printBackground: true,
-      margin:          { top: '15mm', right: '18mm', bottom: '15mm', left: '18mm' }
+      margin:          { top: '10mm', right: '15mm', bottom: '10mm', left: '15mm' }
     });
   } finally {
     await browser.close();
@@ -20,39 +21,165 @@ async function generatePDF(submission, config, outputPath) {
 }
 
 function esc(s) {
-  if (!s) return '';
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  if (s === null || s === undefined) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function fmtDate(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleString('th-TH', {
-    day: '2-digit', month: 'long', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok'
-  });
+  if (!d) return '';
+  const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  try {
+    const dt = new Date(d);
+    if (!isNaN(dt)) {
+      const dd = String(dt.getDate()).padStart(2, '0');
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      return `${dd}/${mm}/${dt.getFullYear()}`;
+    }
+  } catch {}
+  return String(d);
 }
 
-function fmtDateEn(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok'
-  });
+function cb(checked) {
+  return checked ? '&#9745;' : '&#9744;';
+}
+
+function dotLine(val, len) {
+  const text = val ? esc(val) : '';
+  return `<span class="dot-val">${text}</span><span class="dot-line"></span>`;
 }
 
 function buildHTML(submission, config) {
-  const fields = Object.values(submission.data || {});
-  const rows = fields.map(f => `
-    <tr>
-      <td class="lbl">
-        <span class="lbl-th">${esc(f.label_th || f.label)}</span>
-        <span class="lbl-en">${esc(f.label)}</span>
-      </td>
-      <td class="val">${esc(f.value) || '<span style="color:#9ca3af">—</span>'}</td>
-    </tr>`).join('');
+  const d = submission.data || {};
+  const info = d.info || {};
+  const s1   = d.s1   || {};
+  const s2   = d.s2   || {};
+  const s3   = d.s3   || {};
+  const s4   = d.s4   || {};
+  const s5   = d.s5   || {};
+  const s6   = d.s6   || {};
 
-  const now  = new Date();
-  const issueDate = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Bangkok' });
+  const s3items     = s3.items || [];
+  const s4items     = s4.items || [];
+  const requester   = s5.requester || {};
+  const labStaff    = s5.lab_staff  || {};
+  const approver    = s5.approver   || {};
+  const extraFields = (d.extra_fields || []).filter(f => f.value);
+
+  const methods = s1.method || [];
+
+  const DOC_CODE = (config && config.doc_code) ? config.doc_code : 'SD-Fo-04-MI-BM-036';
+  const LAB_NAME = (config && config.org_name) ? config.org_name : 'ห้องปฏิบัติการแบคทีเรียวิทยาและราวิทยา';
+  const REVISION  = '00';
+  const DOC_DATE  = '1 เม.ย. 2569';
+
+  const defaultSigners = [
+    { role: 'ผู้จัดทำ',    name: 'ทนพญ.สุรีรัตน์ เจะและ' },
+    { role: 'ผู้ตรวจสอบ', name: 'ทนพญ.สุนทรา กาวิละ' },
+    { role: 'ผู้อนุมัติ', name: 'ทนพญ.สุรีรัตน์ เจะและ' },
+  ];
+  const footerSigners = (config && config.pdf_footer)
+    ? JSON.parse(config.pdf_footer)
+    : defaultSigners;
+
+  function pageHeader(pageNum, totalPages) {
+    return `
+    <table class="hdr-table">
+      <tr>
+        <td class="hdr-title">บันทึกการเข้า Remote Access เครื่องวิเคราะห์</td>
+        <td class="hdr-code">${DOC_CODE}</td>
+      </tr>
+      <tr>
+        <td class="hdr-sub" colspan="2">
+          <span>${LAB_NAME}</span>
+          <span>แก้ไขครั้งที่ ${REVISION}</span>
+          <span>วันที่ประกาศใช้ ${DOC_DATE}</span>
+          <span style="float:right">หน้า ${pageNum} จากทั้งหมด ${totalPages} หน้า</span>
+        </td>
+      </tr>
+    </table>`;
+  }
+
+  const pageFooter = `
+  <div class="doc-footer">
+    <table class="signers-table">
+      <tr>
+        ${footerSigners.map(s => `
+        <td>
+          <div class="signer-role">${esc(s.role)}</div>
+          <div class="sig-space">
+            ${s.signature && s.signature.startsWith('data:image')
+              ? `<img src="${s.signature}" style="height:34px;max-width:90%;object-fit:contain;display:block;margin:0 auto;padding-left:12px">`
+              : ''}
+          </div>
+          <div class="signer-name">(${esc(s.name)})</div>
+        </td>`).join('')}
+      </tr>
+    </table>
+  </div>`;
+
+  function signBox(sigData) {
+    if (sigData && sigData.startsWith('data:image')) {
+      return `<div class="sign-box"><img src="${sigData}"></div>`;
+    }
+    return `<div class="sign-box">ลายมือชื่อ / Signature</div>`;
+  }
+
+  function personBlock(num, title, person) {
+    return `
+    <div class="person-block">
+      <div class="person-title">${num} ${title}</div>
+      <div class="person-fields">
+        <div class="person-name-row"><span class="p-lbl">ชื่อ-นามสกุล</span><span class="p-val">${esc(person.name)}&nbsp;</span></div>
+      </div>
+      <div class="person-fields">
+        <div class="person-pos-row"><span class="p-lbl">ตำแหน่ง</span><span class="p-val">${esc(person.position)}&nbsp;</span></div>
+        <div class="person-date-row"><span class="p-lbl">วันที่</span><span class="p-val">${fmtDate(person.date)}&nbsp;</span></div>
+      </div>
+      ${signBox(person.signature)}
+    </div>`;
+  }
+
+  function s3Row(num, item) {
+    const isYes = item.value === 'มี';
+    return `
+    <tr>
+      <td class="item-num">${num}</td>
+      <td class="item-lbl">${esc(item.label)}</td>
+      <td class="item-cb" style="white-space:nowrap">
+        ${cb(!isYes)} ไม่มี &nbsp; ${cb(isYes)} มี
+        ${item.detail ? `<span class="detail-text">${esc(item.detail)}</span>` : ''}
+      </td>
+    </tr>`;
+  }
+
+  function s4Row(num, item) {
+    const val = item.value || '';
+    let opts = '';
+    if (num === '4.1') opts = `${cb(val==='ใช่')} ใช่ &nbsp; ${cb(val==='ไม่ใช่')} ไม่ใช่`;
+    else if (num === '4.2') opts = `${cb(val==='ปกติ')} ปกติ &nbsp; ${cb(val==='ไม่ปกติ')} ไม่ปกติ`;
+    else if (num === '4.5') opts = `${cb(val==='ใช่')} ใช่ &nbsp; ${cb(val==='ไม่ใช่')} ไม่ใช่`;
+    else opts = `${cb(val==='ไม่มี')} ไม่มี &nbsp; ${cb(val==='มี')} มี`;
+
+    return `
+    <tr>
+      <td class="item-num">${num}</td>
+      <td class="item-lbl">${esc(item.label)}</td>
+      <td class="item-cb" style="white-space:nowrap">
+        ${opts}
+        ${item.detail ? `<span class="detail-text">${esc(item.detail)}</span>` : ''}
+      </td>
+    </tr>`;
+  }
+
+  const methodDisplay = ['TeamViewer','AnyDesk','VPN'].map(m =>
+    `${cb(methods.includes(m))} ${m}`
+  ).join(' &nbsp; ') +
+  ` &nbsp; ${cb(methods.includes('อื่น ๆ'))} อื่น ๆ ${s1.method_other ? esc(s1.method_other) : ''}`;
 
   return `<!DOCTYPE html>
 <html lang="th">
@@ -65,236 +192,313 @@ function buildHTML(submission, config) {
 
 body {
   font-family: 'Sarabun', 'TH Sarabun New', Arial, sans-serif;
-  font-size: 14px;
-  color: #1a1a2e;
-  background: white;
-  line-height: 1.7;
+  font-size: 12.5px;
+  color: #111;
+  background: #fff;
+  line-height: 1.6;
+  padding-bottom: 22mm;
 }
 
-.page { padding: 0; }
+.page {
+  padding: 0;
+  page-break-after: always;
+}
+.page:last-child { page-break-after: avoid; }
+
+/* Fixed footer — appears at bottom of every page */
+.doc-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
 
 /* Header */
-.header {
-  background: linear-gradient(135deg, #1e3a5f 0%, #2d6a9f 100%);
-  color: white;
-  padding: 22px 28px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.header-left .org { font-size: 13px; opacity: 0.85; margin-bottom: 3px; }
-.header-left .title-th { font-size: 20px; font-weight: 700; }
-.header-left .title-en { font-size: 13px; opacity: 0.8; margin-top: 2px; }
-
-.doc-box {
-  background: rgba(255,255,255,0.15);
-  border: 1.5px solid rgba(255,255,255,0.4);
-  border-radius: 8px;
-  padding: 10px 16px;
-  text-align: center;
-  min-width: 170px;
-}
-.doc-box .code-lbl { font-size: 10px; opacity: 0.8; margin-bottom: 3px; }
-.doc-box .code-val { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
-.doc-box .status-pill {
-  display: inline-block;
-  margin-top: 5px;
-  background: #10b981;
-  padding: 2px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-/* Meta bar */
-.meta-bar {
-  background: #f0f4f8;
-  border-bottom: 1px solid #cbd5e0;
-  padding: 8px 28px;
-  display: flex;
-  gap: 30px;
-  font-size: 12px;
-  color: #4a5568;
-}
-.meta-bar span b { color: #1e3a5f; }
-
-/* Content */
-.content { padding: 20px 28px; }
-
-.section-head {
-  font-size: 13px;
-  font-weight: 700;
-  color: white;
-  background: #1e3a5f;
-  padding: 6px 14px;
-  border-radius: 4px;
-  margin-bottom: 0;
-}
-
-table.data-tbl {
+.hdr-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 20px;
+  margin-bottom: 6px;
 }
-table.data-tbl tr:nth-child(even) td { background: #f8fafc; }
-.lbl {
-  padding: 9px 14px;
-  width: 36%;
-  border: 1px solid #e2e8f0;
-  vertical-align: top;
+.hdr-table td { padding: 2px 4px; border: none; }
+.hdr-title { font-size: 14px; font-weight: 700; width: 65%; }
+.hdr-code  { font-size: 14px; font-weight: 700; text-align: right; }
+.hdr-sub   {
+  font-size: 11px;
+  border-top: 1px solid #777;
+  border-bottom: 1.5px solid #111;
+  padding: 3px 4px;
 }
-.lbl-th { display: block; font-weight: 600; color: #1e3a5f; font-size: 13px; }
-.lbl-en { display: block; font-size: 10px; color: #9ca3af; }
-.val {
-  padding: 9px 14px;
-  border: 1px solid #e2e8f0;
-  font-size: 13px;
-  vertical-align: top;
-}
+.hdr-sub span { margin-right: 12px; }
 
-/* Admin note */
-.note-box {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  border-left: 4px solid #f59e0b;
-  border-radius: 6px;
-  padding: 10px 14px;
-  margin-bottom: 20px;
-  font-size: 13px;
-}
-.note-box .note-lbl { font-weight: 700; color: #92400e; margin-bottom: 3px; }
-
-/* Approval */
-.approval-section {
-  margin-top: 24px;
-  border-top: 2px solid #1e3a5f;
-  padding-top: 20px;
-}
-.approval-title {
-  text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: #1e3a5f;
-  margin-bottom: 16px;
-}
-
-.stamp-wrap { text-align: center; margin-bottom: 20px; }
-.stamp {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 110px;
-  height: 110px;
-  border: 3px solid #059669;
-  border-radius: 50%;
-  color: #059669;
-  font-weight: 700;
-}
-.stamp .s1 { font-size: 20px; }
-.stamp .s2 { font-size: 10px; }
-
-.sig-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-}
-.sig-box {
-  border: 1px solid #cbd5e0;
-  border-radius: 6px;
-  padding: 14px;
-  min-height: 90px;
-  position: relative;
-}
-.sig-label {
-  position: absolute;
-  bottom: 8px;
-  left: 0; right: 0;
+/* Signers footer */
+.signers-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #111;
   text-align: center;
   font-size: 11px;
-  color: #6b7280;
-  border-top: 1px solid #e2e8f0;
-  margin: 0 14px;
-  padding-top: 5px;
+  background: #fff;
+}
+.signers-table td {
+  border-left: 1px solid #111;
+  padding: 3px 8px;
+  width: 33.33%;
+  text-align: center;
+}
+.signers-table td:first-child { border-left: none; }
+.signer-role { font-weight: 700; }
+.sig-space { height: 38px; display:flex; align-items:center; justify-content:center; }
+.signer-name { font-size: 10.5px; }
+
+/* Info box */
+.info-box {
+  border: 1px solid #ccc;
+  padding: 7px 10px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+}
+.info-row {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.info-lbl { font-weight: 700; min-width: 200px; }
+.info-val { border-bottom: 1px solid #888; flex: 1; padding-left: 4px; min-height: 16px; }
+
+/* Section title */
+.sec-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 8px 0 4px;
 }
 
-/* Footer */
-.footer {
-  margin-top: 30px;
-  border-top: 1px solid #e2e8f0;
-  padding: 10px 28px;
-  font-size: 10px;
-  color: #9ca3af;
+/* Item table */
+.item-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.item-table tr { border-bottom: 1px solid #eee; }
+.item-num { width: 30px; font-weight: 700; padding: 3px 4px; vertical-align: top; }
+.item-lbl { padding: 3px 4px; }
+.item-cb  { padding: 3px 4px; white-space: nowrap; }
+.detail-text { margin-left: 6px; border-bottom: 1px solid #888; padding: 0 4px; }
+
+/* Dotted value */
+.dot-val  { padding-right: 4px; }
+.dot-line { display: inline-block; border-bottom: 1px solid #888; flex: 1; min-width: 40px; }
+
+/* Fill lines */
+.fill-row {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+}
+.fill-lbl { min-width: 40px; font-weight: 700; }
+.fill-val {
+  border-bottom: 1px solid #888;
+  flex: 1;
+  padding: 0 4px;
+  min-height: 17px;
+}
+.fill-indent { margin-left: 30px; }
+
+.textarea-val {
+  border: 1px solid #ccc;
+  min-height: 26px;
+  padding: 2px 6px;
+  width: 100%;
+  margin: 2px 0 6px;
+  font-size: 12.5px;
+  border-radius: 2px;
+}
+
+/* Section 5 - Persons */
+.person-block { margin-bottom: 12px; }
+.person-title { font-weight: 700; margin-bottom: 3px; }
+.person-fields { display: flex; gap: 10px; align-items: baseline; margin-bottom: 3px; }
+.person-name-row { flex: 3; display: flex; align-items: baseline; }
+.person-pos-row  { flex: 2; display: flex; align-items: baseline; }
+.person-date-row { flex: 1.5; display: flex; align-items: baseline; }
+.p-lbl { white-space: nowrap; margin-right: 4px; font-size: 12px; }
+.p-val { border-bottom: 1px solid #888; flex: 1; min-height: 17px; padding: 0 3px; }
+
+/* Sign box */
+.sign-box {
+  border: 1px solid #bbb;
+  height: 60px;
+  margin: 6px 0;
+  border-radius: 3px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font-size: 11px;
+}
+.sign-box img { max-height: 58px; max-width: 100%; object-fit: contain; display: block; }
+
+/* Certification */
+.certification {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  background: #fafafa;
+  font-size: 12px;
+  line-height: 1.8;
+  border-radius: 3px;
 }
 </style>
 </head>
 <body>
+
+${pageFooter}
+
+<!-- ===== PAGE 1 ===== -->
 <div class="page">
+  ${pageHeader(1, 2)}
 
-  <div class="header">
-    <div class="header-left">
-      <div class="org">${esc(config.org_name || 'Organization')}</div>
-      <div class="title-th">แบบฟอร์มขอเข้าถึงระบบจากระยะไกล</div>
-      <div class="title-en">Remote Access Request Form</div>
+  <!-- Info box -->
+  <div class="info-box">
+    <div class="info-row">
+      <span class="info-lbl">หน่วยงาน/ห้องปฏิบัติการ:</span>
+      <span class="info-val">${esc(info.department)}</span>
     </div>
-    <div class="doc-box">
-      <div class="code-lbl">รหัสเอกสาร / Document Code</div>
-      <div class="code-val">${esc(submission.document_code)}</div>
-      <div class="status-pill">✓ APPROVED</div>
+    <div class="info-row">
+      <span class="info-lbl">ชื่อเครื่องวิเคราะห์:</span>
+      <span class="info-val">${esc(info.analyzer_name)}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">หมายเลขเครื่อง/รหัสครุภัณฑ์:</span>
+      <span class="info-val">${esc(info.machine_no)}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">สถานที่ติดตั้งเครื่อง:</span>
+      <span class="info-val">${esc(info.location)}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-lbl">วันที่บันทึก:</span>
+      <span class="info-val">${fmtDate(info.record_date)}</span>
     </div>
   </div>
 
-  <div class="meta-bar">
-    <span>เลขที่คำขอ / Request No.: <b>#${submission.id}</b></span>
-    <span>วันที่ยื่น / Submitted: <b>${fmtDate(submission.submitted_at)}</b></span>
-    <span>วันที่อนุมัติ / Approved: <b>${fmtDate(submission.reviewed_at)}</b></span>
-    <span>วันที่ออกเอกสาร / Issued: <b>${issueDate}</b></span>
+  <!-- Section 1 -->
+  <div class="sec-title">1. ข้อมูลบริษัทที่เข้าใช้งาน</div>
+  <table class="item-table">
+    <tr>
+      <td class="item-num">1.1</td>
+      <td class="item-lbl">ชื่อบริษัท</td>
+      <td><span class="fill-val">${esc(s1.company)}</span></td>
+    </tr>
+    <tr>
+      <td class="item-num">1.2</td>
+      <td class="item-lbl">เบอร์โทรศัพท์</td>
+      <td><span class="fill-val">${esc(s1.phone)}</span></td>
+    </tr>
+    <tr>
+      <td class="item-num">1.3</td>
+      <td class="item-lbl">อีเมล</td>
+      <td><span class="fill-val">${esc(s1.email)}</span></td>
+    </tr>
+    <tr>
+      <td class="item-num">1.4</td>
+      <td class="item-lbl">ช่องทาง Remote Access</td>
+      <td>${methodDisplay}</td>
+    </tr>
+  </table>
+
+  <!-- Section 2 -->
+  <div class="sec-title">2. รายละเอียดการเข้าใช้งาน</div>
+  <table class="item-table">
+    <tr>
+      <td class="item-num">2.1</td>
+      <td class="item-lbl">วันที่เข้าใช้งาน</td>
+      <td><span class="fill-val">${fmtDate(s2.access_date)}</span></td>
+    </tr>
+    <tr>
+      <td class="item-num">2.2</td>
+      <td class="item-lbl">เวลาเริ่มต้น</td>
+      <td>
+        <span class="fill-val" style="max-width:80px;display:inline-block">${esc(s2.start_time)}</span> น.
+        &nbsp;&nbsp; เวลาสิ้นสุด
+        <span class="fill-val" style="max-width:80px;display:inline-block">${esc(s2.end_time)}</span> น.
+      </td>
+    </tr>
+    <tr>
+      <td class="item-num">2.3</td>
+      <td class="item-lbl">วัตถุประสงค์</td>
+      <td><span class="fill-val">${esc(s2.purpose)}</span></td>
+    </tr>
+    <tr>
+      <td class="item-num">2.4</td>
+      <td class="item-lbl">งานที่ดำเนินการ</td>
+      <td><span class="fill-val">${esc(s2.work_done)}</span></td>
+    </tr>
+    <tr>
+      <td class="item-num">2.5</td>
+      <td class="item-lbl">เครื่อง/ระบบที่เกี่ยวข้อง</td>
+      <td><span class="fill-val">${esc(s2.systems)}</span></td>
+    </tr>
+  </table>
+
+  <!-- Section 3 -->
+  <div class="sec-title">3. การเปลี่ยนแปลงที่เกิดขึ้น</div>
+  <table class="item-table">
+    ${s3items.map((item, i) => s3Row(`3.${i+1}`, item)).join('')}
+  </table>
+  <div style="margin-left:30px; margin-bottom:6px; font-size:12.5px">
+    รายละเอียดการเปลี่ยนแปลงทั้งหมด
+    <div class="textarea-val">${esc(s3.all_changes)}</div>
   </div>
 
-  <div class="content">
-
-    <div class="section-head">ข้อมูลผู้ขอ / Requester Information</div>
-    <table class="data-tbl">
-      ${rows}
-    </table>
-
-    ${submission.admin_note ? `
-    <div class="note-box">
-      <div class="note-lbl">หมายเหตุจากผู้ดูแล / Admin Note</div>
-      <div>${esc(submission.admin_note)}</div>
-    </div>` : ''}
-
-    <div class="approval-section">
-      <div class="approval-title">การอนุมัติ / Authorization</div>
-      <div class="stamp-wrap">
-        <div class="stamp">
-          <span class="s1">อนุมัติ</span>
-          <span class="s2">APPROVED</span>
-        </div>
-      </div>
-      <div class="sig-grid">
-        <div class="sig-box">
-          <div style="height:55px"></div>
-          <div class="sig-label">ลายเซ็นผู้ขอ / Requester Signature</div>
-        </div>
-        <div class="sig-box">
-          <div style="height:55px"></div>
-          <div class="sig-label">ลายเซ็นผู้อนุมัติ / Approver Signature</div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="footer">
-    <span>${esc(config.org_name || 'Organization')} | ${esc(submission.document_code)}</span>
-    <span>Generated: ${fmtDateEn(now)} (ICT)</span>
-    <span>เอกสารนี้ออกโดยระบบอัตโนมัติ</span>
-  </div>
-
+  <!-- Section 4 - all items -->
+  <div class="sec-title">4. ผลการดำเนินการและการตรวจสอบ</div>
+  <table class="item-table">
+    ${s4items.map((item, i) => s4Row(`4.${i+1}`, item)).join('')}
+  </table>
+  ${s4.note ? `<div style="margin-left:30px;margin-bottom:6px;font-size:12.5px">หมายเหตุเพิ่มเติม<div class="textarea-val">${esc(s4.note)}</div></div>` : ''}
 </div>
+
+<!-- ===== PAGE 2 ===== -->
+<div class="page">
+  ${pageHeader(2, 2)}
+
+  <!-- Section 5 -->
+  <div class="sec-title">5. ผู้รับผิดชอบและผู้รับทราบ <span style="font-size:11px;font-weight:400">ระบุชื่อ-นามสกุล ตำแหน่ง ลงชื่อ วันที่</span></div>
+
+  ${personBlock('5.1', 'เจ้าหน้าที่บริษัท', requester)}
+  ${personBlock('5.2', 'เจ้าหน้าที่ผู้รับผิดชอบของหน่วยงาน', labStaff)}
+  ${personBlock('5.3', 'ผู้อนุมัติ/ผู้รับทราบ (ถ้ามี)', approver)}
+
+  <!-- Section 6 -->
+  <div class="sec-title">6. บันทึกเพิ่มเติม / เหตุการณ์พิเศษ</div>
+  <div style="font-size:12.5px;margin-bottom:6px">
+    เอกสารแนบ: ${cb(s6.attachment==='ไม่มี')} ไม่มี &nbsp; ${cb(s6.attachment==='มี')} มี ระบุ
+    <span class="fill-val" style="min-width:150px;display:inline-block">${esc(s6.attachment_detail)}</span>
+  </div>
+  <div class="textarea-val" style="min-height:40px">${esc(s6.note)}</div>
+
+  <!-- Section 7: Extra fields -->
+  ${extraFields.length > 0 ? `
+  <div class="sec-title">7. ข้อมูลเพิ่มเติม / Additional Information</div>
+  <table class="item-table" style="margin-bottom:8px">
+    ${extraFields.map(f => `
+    <tr>
+      <td class="item-lbl" style="width:45%">${esc(f.label_th || f.label)}</td>
+      <td><span class="fill-val">${esc(f.value)}</span></td>
+    </tr>`).join('')}
+  </table>` : ''}
+
+  <!-- Certification -->
+  <div class="certification">
+    <strong>คำรับรองการบันทึก</strong><br>
+    ข้าพเจ้าขอรับรองว่ารายการที่บันทึกข้างต้นเป็นความจริงครบถ้วนตามที่ได้ดำเนินการ และ
+    ได้ตรวจสอบข้อมูลหลังการเข้าใช้งานจากระยะไกลเรียบร้อยแล้ว
+  </div>
+</div>
+
 </body>
 </html>`;
 }

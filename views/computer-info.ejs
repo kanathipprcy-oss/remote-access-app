@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#1e3a5f">
+  <title>ทะเบียนคอมพิวเตอร์</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+    }
+    .header {
+      background: #1e3a5f;
+      color: #fff;
+      padding: 20px 16px 16px;
+      text-align: center;
+    }
+    .header-icon { font-size: 40px; margin-bottom: 8px; }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .header p  { font-size: 13px; opacity: .75; margin-top: 4px; }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      margin: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .card-header {
+      background: #f8f9fa;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e3a5f;
+      border-bottom: 1px solid #e9ecef;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .row { display: flex; border-bottom: 1px solid #f0f0f0; }
+    .row:last-child { border-bottom: none; }
+    .label {
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #6c757d;
+      width: 42%;
+      flex-shrink: 0;
+      font-weight: 500;
+    }
+    .value {
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #212529;
+      font-weight: 500;
+      flex: 1;
+      word-break: break-word;
+    }
+    .value code {
+      background: #f1f3f5;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: 'Courier New', monospace;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .status-ok   { background: #d1fae5; color: #065f46; }
+    .status-fix  { background: #fef3c7; color: #92400e; }
+    .status-off  { background: #f3f4f6; color: #6b7280; }
+    .asset-banner {
+      background: linear-gradient(135deg, #1e3a5f, #2d5986);
+      color: #fff;
+      margin: 16px;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .asset-no-box {
+      background: rgba(255,255,255,.15);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 22px;
+      font-weight: 700;
+      font-family: monospace;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+    .asset-name { font-size: 16px; font-weight: 700; }
+    .asset-dept { font-size: 13px; opacity: .8; margin-top: 2px; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-icon">💻</div>
+    <h1>ทะเบียนคอมพิวเตอร์</h1>
+    <p>Computer Asset Registration</p>
+  </div>
+
+  <!-- Banner -->
+  <div class="asset-banner">
+    <div>
+      <% if (computer.asset_no) { %>
+        <div class="asset-no-box"><%= computer.asset_no %></div>
+      <% } %>
+    </div>
+    <div>
+      <div class="asset-name"><%= computer.name %></div>
+      <% if (computer.department) { %><div class="asset-dept">🏢 <%= computer.department %></div><% } %>
+      <% if (computer.location)   { %><div class="asset-dept">📍 <%= computer.location %></div><% } %>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="card">
+    <div class="card-header">สถานะ</div>
+    <div class="row">
+      <div class="label">สถานะการใช้งาน</div>
+      <div class="value">
+        <% const s = computer.status || 'ปกติ'; %>
+        <% const sc = s === 'ปกติ' ? 'status-ok' : s === 'ซ่อม' ? 'status-fix' : 'status-off'; %>
+        <span class="status-badge <%= sc %>"><%= s %></span>
+      </div>
+    </div>
+    <% if (computer.owner) { %>
+    <div class="row">
+      <div class="label">ผู้รับผิดชอบ</div>
+      <div class="value">👤 <%= computer.owner %></div>
+    </div>
+    <% } %>
+  </div>
+
+  <!-- Hardware -->
+  <div class="card">
+    <div class="card-header">ข้อมูลเครื่อง</div>
+    <% if (computer.brand || computer.model) { %>
+    <div class="row">
+      <div class="label">ยี่ห้อ / รุ่น</div>
+      <div class="value"><%= [computer.brand, computer.model].filter(Boolean).join(' ') %></div>
+    </div>
+    <% } %>
+    <% if (computer.serial_no) { %>
+    <div class="row">
+      <div class="label">Serial No.</div>
+      <div class="value"><code><%= computer.serial_no %></code></div>
+    </div>
+    <% } %>
+    <% if (computer.cpu) { %>
+    <div class="row">
+      <div class="label">CPU</div>
+      <div class="value"><%= computer.cpu %></div>
+    </div>
+    <% } %>
+    <% if (computer.ram) { %>
+    <div class="row">
+      <div class="label">RAM</div>
+      <div class="value"><%= computer.ram %></div>
+    </div>
+    <% } %>
+    <% if (computer.storage) { %>
+    <div class="row">
+      <div class="label">Storage</div>
+      <div class="value"><%= computer.storage %></div>
+    </div>
+    <% } %>
+    <% if (computer.os) { %>
+    <div class="row">
+      <div class="label">OS</div>
+      <div class="value"><%= computer.os %></div>
+    </div>
+    <% } %>
+    <% if (computer.ip_address) { %>
+    <div class="row">
+      <div class="label">IP Address</div>
+      <div class="value"><code><%= computer.ip_address %></code></div>
+    </div>
+    <% } %>
+    <% if (computer.mac_address) { %>
+    <div class="row">
+      <div class="label">MAC Address</div>
+      <div class="value"><code><%= computer.mac_address %></code></div>
+    </div>
+    <% } %>
+  </div>
+
+  <!-- Dates -->
+  <% if (computer.purchase_date || computer.warranty_exp) { %>
+  <div class="card">
+    <div class="card-header">วันที่</div>
+    <% if (computer.purchase_date) { %>
+    <div class="row">
+      <div class="label">วันที่จัดซื้อ</div>
+      <div class="value">📅 <%= computer.purchase_date %></div>
+    </div>
+    <% } %>
+    <% if (computer.warranty_exp) { %>
+    <div class="row">
+      <div class="label">หมดประกัน</div>
+      <div class="value">🛡️ <%= computer.warranty_exp %></div>
+    </div>
+    <% } %>
+  </div>
+  <% } %>
+
+  <!-- Note -->
+  <% if (computer.note) { %>
+  <div class="card">
+    <div class="card-header">หมายเหตุ</div>
+    <div class="row">
+      <div class="value" style="width:100%"><%= computer.note %></div>
+    </div>
+  </div>
+  <% } %>
+
+  <footer>
+    <p>ข้อมูล ณ วันที่ <%= new Date(computer.updated_at).toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'}) %></p>
+    <p style="margin-top:4px">🔒 ข้อมูลนี้สำหรับใช้ภายในองค์กรเท่านั้น</p>
+  </footer>
+
+</body>
+</html>

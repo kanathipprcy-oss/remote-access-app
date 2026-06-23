@@ -185,6 +185,30 @@ async function initDB() {
       reviewed_at     TEXT,
       submitted_at    TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS computers (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      asset_no      TEXT,
+      name          TEXT NOT NULL,
+      brand         TEXT,
+      model         TEXT,
+      serial_no     TEXT,
+      cpu           TEXT,
+      ram           TEXT,
+      storage       TEXT,
+      os            TEXT,
+      mac_address   TEXT,
+      ip_address    TEXT,
+      department    TEXT,
+      location      TEXT,
+      owner         TEXT,
+      purchase_date TEXT,
+      warranty_exp  TEXT,
+      status        TEXT DEFAULT 'ปกติ',
+      note          TEXT,
+      created_at    TEXT DEFAULT (datetime('now')),
+      updated_at    TEXT DEFAULT (datetime('now'))
+    );
   `);
 
   // Migrations: add columns if missing

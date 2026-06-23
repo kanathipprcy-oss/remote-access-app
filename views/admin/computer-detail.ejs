@@ -1,0 +1,140 @@
+<%- include('../partials/head') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-nav') %>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <div>
+        <a href="/admin/computers" class="text-muted small text-decoration-none">
+          <i class="fas fa-arrow-left me-1"></i>กลับรายการ
+        </a>
+        <h1 class="admin-page-title mt-1"><%= computer.name %></h1>
+        <p class="admin-page-subtitle"><%= computer.asset_no || 'ไม่มีหมายเลขทะเบียน' %></p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/admin/computers/<%= computer.id %>/edit" class="btn btn-outline-primary">
+          <i class="fas fa-pen me-1"></i>แก้ไข
+        </a>
+        <a href="/admin/computers/<%= computer.id %>/qr.png" class="btn btn-outline-secondary" download>
+          <i class="fas fa-download me-1"></i>ดาวน์โหลด QR
+        </a>
+        <form action="/admin/computers/<%= computer.id %>/delete" method="POST" class="d-inline"
+              onsubmit="return confirm('ลบรายการนี้?')">
+          <button type="submit" class="btn btn-outline-danger">
+            <i class="fas fa-trash me-1"></i>ลบ
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <% if (success && success.length) { %>
+      <div class="alert alert-success d-flex gap-2 align-items-center">
+        <i class="fas fa-circle-check"></i><%= success[0] %>
+      </div>
+    <% } %>
+
+    <div class="row g-4">
+      <!-- Left: QR Code -->
+      <div class="col-lg-4">
+        <div class="admin-card text-center p-4 mb-4">
+          <div class="fw-bold fs-6 mb-3 text-muted">QR Code — สแกนเพื่อดูข้อมูล</div>
+          <div class="qr-container mx-auto" style="max-width:220px">
+            <%- qrSvg %>
+          </div>
+          <div class="mt-3">
+            <div class="fw-semibold"><%= computer.name %></div>
+            <% if (computer.asset_no) { %><div class="text-muted small"><%= computer.asset_no %></div><% } %>
+          </div>
+          <div class="mt-3 d-grid gap-2">
+            <a href="/admin/computers/<%= computer.id %>/qr.png" class="btn btn-primary" download="qr-<%= computer.id %>.png">
+              <i class="fas fa-download me-2"></i>ดาวน์โหลด QR (PNG)
+            </a>
+            <button type="button" class="btn btn-outline-secondary" onclick="printQR()">
+              <i class="fas fa-print me-2"></i>พิมพ์ QR Code
+            </button>
+          </div>
+          <div class="mt-3 p-2 bg-light rounded small text-muted text-break">
+            <i class="fas fa-link me-1"></i><%= qrUrl %>
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div class="admin-card p-4">
+          <div class="fw-bold mb-3">สถานะ</div>
+          <% const sc = computer.status === 'ปกติ' ? 'success' : computer.status === 'ซ่อม' ? 'warning' : 'secondary'; %>
+          <span class="badge bg-<%= sc %> fs-6 px-3 py-2"><%= computer.status || 'ปกติ' %></span>
+          <% if (computer.purchase_date) { %>
+            <div class="mt-3 small"><span class="text-muted">วันที่จัดซื้อ:</span> <%= computer.purchase_date %></div>
+          <% } %>
+          <% if (computer.warranty_exp) { %>
+            <div class="mt-1 small"><span class="text-muted">หมดประกัน:</span> <%= computer.warranty_exp %></div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Right: Details -->
+      <div class="col-lg-8">
+        <div class="admin-card mb-4">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">ข้อมูลพื้นฐาน</h2>
+          </div>
+          <div class="detail-fields">
+            <div class="detail-field-row"><div class="detail-field-label">หมายเลขทะเบียน</div><div class="detail-field-value"><code><%= computer.asset_no || '—' %></code></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">ชื่อเครื่อง</div><div class="detail-field-value fw-semibold"><%= computer.name %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">ยี่ห้อ</div><div class="detail-field-value"><%= computer.brand || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">รุ่น</div><div class="detail-field-value"><%= computer.model || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">Serial Number</div><div class="detail-field-value"><code><%= computer.serial_no || '—' %></code></div></div>
+          </div>
+        </div>
+
+        <div class="admin-card mb-4">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">ฮาร์ดแวร์</h2>
+          </div>
+          <div class="detail-fields">
+            <div class="detail-field-row"><div class="detail-field-label">CPU</div><div class="detail-field-value"><%= computer.cpu || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">RAM</div><div class="detail-field-value"><%= computer.ram || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">Storage</div><div class="detail-field-value"><%= computer.storage || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">ระบบปฏิบัติการ</div><div class="detail-field-value"><%= computer.os || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">MAC Address</div><div class="detail-field-value"><code><%= computer.mac_address || '—' %></code></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">IP Address</div><div class="detail-field-value"><code><%= computer.ip_address || '—' %></code></div></div>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h2 class="admin-card-title">ข้อมูลองค์กร</h2>
+          </div>
+          <div class="detail-fields">
+            <div class="detail-field-row"><div class="detail-field-label">หน่วยงาน</div><div class="detail-field-value"><%= computer.department || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">สถานที่</div><div class="detail-field-value"><%= computer.location || '—' %></div></div>
+            <div class="detail-field-row"><div class="detail-field-label">ผู้รับผิดชอบ</div><div class="detail-field-value"><%= computer.owner || '—' %></div></div>
+            <% if (computer.note) { %>
+            <div class="detail-field-row"><div class="detail-field-label">หมายเหตุ</div><div class="detail-field-value"><%= computer.note %></div></div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+function printQR() {
+  const w = window.open('', '_blank', 'width=400,height=500');
+  const svgContent = document.querySelector('.qr-container').innerHTML;
+  w.document.write(`<!DOCTYPE html><html><head><title>QR - <%= computer.name %></title>
+  <style>body{font-family:sans-serif;text-align:center;padding:20px}svg{width:250px;height:250px}</style></head>
+  <body>
+    ${svgContent}
+    <div style="margin-top:12px;font-size:16px;font-weight:bold"><%= computer.name %></div>
+    <% if (computer.asset_no) { %><div style="font-size:13px;color:#666"><%= computer.asset_no %></div><% } %>
+    <% if (computer.department) { %><div style="font-size:12px;color:#888;margin-top:4px"><%= computer.department %></div><% } %>
+    <script>window.onload=()=>{window.print();window.close()}<\/script>
+  </body></html>`);
+  w.document.close();
+}
+</script>
+
+<%- include('../partials/footer') %>
